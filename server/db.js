@@ -71,7 +71,8 @@ function load() {
   persist();
   return db;
 }
-let db = load();
+let db;
+db = load();
 
 function save() { persist(); }
 function reset() { db = seed(); save(); bus.emit('change', { scope: 'all' }); return db; }
