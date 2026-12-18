@@ -29,7 +29,7 @@ const readBody = req => new Promise(ok => { let b = ''; req.on('data', c => (b +
 
 // Routes API : [méthode, motif, handler(req, params, body, url)]
 const routes = [
-  ['GET', /^\/api\/state$/, async () => ({ user: store.db.user, catalog, bookings: store.db.bookings, itinerary: store.db.itinerary, notifications: store.db.notifications, incidents: store.db.incidents, stats: tools.stats(), agents: agentsStatus(), provider: llm.provider() })],
+  ['GET', /^\/api\/state$/, async () => ({ user: store.db.user, catalog, availabilityMode: 'simulation', providers: { oncf: { mode: 'redirect', url: 'https://www.oncf-voyages.ma/resultats-disponibilites' }, renfe: { mode: 'simulation' }, hotels: { mode: 'simulation' }, payments: { mode: 'simulation', realChargesEnabled: false } }, bookings: store.db.bookings, itinerary: store.db.itinerary, notifications: store.db.notifications, incidents: store.db.incidents, stats: tools.stats(), agents: agentsStatus(), provider: llm.provider() })],
   ['GET', /^\/api\/agents$/, async () => agentsStatus()],
   ['GET', /^\/api\/logs$/, async () => store.db.logs.slice(0, 60)],
   ['GET', /^\/api\/search$/, async (r, p, b, url) => tools.search(url.searchParams.get('q') || '')],
@@ -38,6 +38,15 @@ const routes = [
   ['POST', /^\/api\/chat$/, async (r, p, b) => { if (!b.message) throw Object.assign(new Error('message requis'), { code: 400 }); return orchestrate(b); }],
   ['GET', /^\/api\/bookings$/, async () => store.db.bookings],
   ['POST', /^\/api\/bookings$/, async (r, p, b) => tools.createBooking({ ...b, by: 'Voyageur' })],
+  ['POST', /^\/api\/payments\/simulate$/, async (r, p, b) => {
+    const booking = store.db.bookings.find(x => x.id === b.bookingId);
+    if (!booking) throw Object.assign(new Error('Réservation de test introuvable'), { code: 404 });
+    if (booking.kind === 'match') throw Object.assign(new Error('Les billets FIFA ne peuvent pas être payés ou réservés ici.'), { code: 403 });
+    const outcome = ['failed', 'cancelled'].includes(b.outcome) ? b.outcome : 'success';
+    const payment = { id: store.uid('PAY'), bookingId: booking.id, amount: booking.total, currency: 'EUR', status: outcome === 'success' ? 'simulation_paid' : outcome === 'failed' ? 'simulation_failed' : 'simulation_cancelled', provider: 'local_simulator', isSimulation: true, createdAt: store.now() };
+    store.db.payments.unshift(payment); booking.paymentStatus = payment.status; store.emit('payments', { payment });
+    return { payment, message: 'Simulation uniquement : aucun paiement réel ni débit bancaire.' };
+  }],
   ['DELETE', /^\/api\/bookings\/([\w-]+)$/, async (r, [id]) => tools.cancelBooking(id)],
   ['GET', /^\/api\/itinerary$/, async () => store.db.itinerary],
   ['POST', /^\/api\/itinerary$/, async (r, p, b) => tools.addItinerary(b)],
