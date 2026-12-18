@@ -30,7 +30,7 @@ function search(q, limit = 12) {
   return out.sort((a, b) => b.score - a.score).slice(0, limit);
 }
 function subOf(kind, it) {
-  if (kind === 'match') return `${it.city} • ${it.day} ${it.time} • ${it.price} €`;
+  if (kind === 'match') return `${it.city} • ${it.day} ${it.time} • Billetterie officielle FIFA`;
   if (kind === 'transport') return `${it.type} • départ ${it.depart} • ${it.duration} • ${it.price ? it.price + ' €' : 'gratuit'}`;
   if (kind === 'stay') return `${it.city} • ★ ${it.rating} • ${it.price} €${it.activity ? '' : '/nuit'}`;
   if (kind === 'place') return `${it.type} • ${it.city} • ★ ${it.rating} • ${it.price} €`;
@@ -48,6 +48,7 @@ function createBooking({ refId, persons = 1, date, nights = 1, by = 'Voyageur' }
   if (!f) throw new Error(`Élément introuvable : ${refId}`);
   const { kind, item } = f;
   if (kind === 'fanzone') throw new Error('Les Fan Zones sont en accès libre, ajoutez-les à votre itinéraire.');
+  if (kind === 'match') throw new Error('La billetterie des matchs est exclusivement gérée par la FIFA. Consultez https://www.fifa.com/fr/tickets ; aucune vente ni réservation de billet FIFA n’est effectuée dans cette application.');
   persons = Math.max(1, Math.min(10, parseInt(persons) || 1));
   nights = kind === 'stay' && !item.activity ? Math.max(1, Math.min(14, parseInt(nights) || 1)) : 1;
   if (kind === 'match') {
@@ -58,9 +59,9 @@ function createBooking({ refId, persons = 1, date, nights = 1, by = 'Voyageur' }
     id: uid('B'), kind, refId, label: LABEL[kind], title: titleOf(kind, item),
     date: date || item.date || new Date(Date.now() + 86400000).toISOString().slice(0, 10),
     time: item.time || item.depart || null, persons, nights,
-    total: (item.price || 0) * persons * nights, status: 'confirmée', createdAt: now(), by
+    total: (item.price || 0) * persons * nights, status: 'confirmée (simulation)', paymentStatus: 'simulation_paid', source: 'simulation', isSimulation: true, createdAt: now(), by
   };
-  b.qr = `MUNDIAL2030|${b.id}|${refId}|${b.date}|${persons}P`;
+  b.qr = `SIMULATION|MUNDIAL2030|${b.id}|${refId}|${b.date}|${persons}P`;
   if (kind === 'transport') b.seat = `Voiture ${1 + Math.floor(Math.random() * 8)} • Place ${10 + Math.floor(Math.random() * 60)}`;
   store.db.bookings.unshift(b);
   emit('bookings', { booking: b });
@@ -163,13 +164,13 @@ function stats() {
     const d = new Date(Date.now() - (9 - i) * 86400000).toISOString().slice(0, 10);
     return db.bookings.filter(b => b.createdAt.slice(0, 10) === d).reduce((s, b) => s + b.persons, 0);
   });
-  const base = [22, 30, 28, 40, 52, 60, 58, 72, 80, 88];
-  const ecoBase = [30, 34, 33, 40, 45, 47, 55, 60, 66, 70];
+  const base = Array(10).fill(0);
+  const ecoBase = Array(10).fill(0);
   return {
-    totalBookings: catalog.baseBookings + db.bookings.length,
+    totalBookings: db.bookings.length,
     affluence: base.map((v, i) => v + days[i] * 3),
     eco: ecoBase.map((v, i) => i === 9 ? v + eco * 4 : v),
-    ecoScore: Math.min(100, 60 + eco * 8),
+    ecoScore: eco ? Math.min(100, eco * 8) : 0,
     intermodal: { train: byKind('transport') && db.bookings.filter(b => findItem(b.refId)?.item.type === 'train').length, navette: db.bookings.filter(b => findItem(b.refId)?.item.type === 'navette').length, bus: db.bookings.filter(b => findItem(b.refId)?.item.type === 'bus').length, rando: byKind('place') },
     myBookings: db.bookings.length, matchTickets: byKind('match')
   };
