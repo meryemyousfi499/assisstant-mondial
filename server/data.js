@@ -14,12 +14,12 @@ module.exports = {
     { key: 'porto', name: 'Porto', country: 'Portugal', lat: 41.15, lng: -8.61 }
   ],
   matches: [
-    { id: 'M1', teams: 'Maroc vs Portugal', city: 'Casablanca', stadium: 'Grand Stade Hassan II', date: '2030-06-15', day: 'Samedi', time: '20:00', capacity: 94, seatsLeft: 3120, price: 120, lat: 33.52, lng: -7.62 },
-    { id: 'M2', teams: 'Espagne vs Brésil', city: 'Madrid', stadium: 'Santiago Bernabéu', date: '2030-06-16', day: 'Dimanche', time: '21:00', capacity: 88, seatsLeft: 6400, price: 150, lat: 40.453, lng: -3.688 },
-    { id: 'M3', teams: 'Portugal vs Argentine', city: 'Lisbonne', stadium: 'Estádio da Luz', date: '2030-06-18', day: 'Mardi', time: '18:00', capacity: 91, seatsLeft: 4100, price: 140, lat: 38.753, lng: -9.185 },
-    { id: 'M4', teams: 'France vs Sénégal', city: 'Rabat', stadium: 'Stade Prince Moulay Abdellah', date: '2030-06-19', day: 'Mercredi', time: '17:00', capacity: 82, seatsLeft: 7800, price: 90, lat: 33.96, lng: -6.89 },
-    { id: 'M5', teams: 'Maroc vs Japon', city: 'Tanger', stadium: 'Grand Stade de Tanger', date: '2030-06-21', day: 'Vendredi', time: '20:00', capacity: 96, seatsLeft: 1500, price: 110, lat: 35.74, lng: -5.86 },
-    { id: 'M6', teams: 'Espagne vs Allemagne', city: 'Barcelone', stadium: 'Spotify Camp Nou', date: '2030-06-22', day: 'Samedi', time: '21:00', capacity: 90, seatsLeft: 5200, price: 160, lat: 41.38, lng: 2.12 }
+    { id: 'M1', teams: 'Maroc vs Portugal', city: 'Casablanca', stadium: 'Grand Stade Hassan II', date: '2030-06-15', day: 'Samedi', time: '20:00', lat: 33.52, lng: -7.62 },
+    { id: 'M2', teams: 'Espagne vs Brésil', city: 'Madrid', stadium: 'Santiago Bernabéu', date: '2030-06-16', day: 'Dimanche', time: '21:00', lat: 40.453, lng: -3.688 },
+    { id: 'M3', teams: 'Portugal vs Argentine', city: 'Lisbonne', stadium: 'Estádio da Luz', date: '2030-06-18', day: 'Mardi', time: '18:00', lat: 38.753, lng: -9.185 },
+    { id: 'M4', teams: 'France vs Sénégal', city: 'Rabat', stadium: 'Stade Prince Moulay Abdellah', date: '2030-06-19', day: 'Mercredi', time: '17:00', lat: 33.96, lng: -6.89 },
+    { id: 'M5', teams: 'Maroc vs Japon', city: 'Tanger', stadium: 'Grand Stade de Tanger', date: '2030-06-21', day: 'Vendredi', time: '20:00', lat: 35.74, lng: -5.86 },
+    { id: 'M6', teams: 'Espagne vs Allemagne', city: 'Barcelone', stadium: 'Spotify Camp Nou', date: '2030-06-22', day: 'Samedi', time: '21:00', lat: 41.38, lng: 2.12 }
   ],
   transports: [
     { id: 'T1', type: 'train', name: 'TGV Al Boraq', from: 'Tanger', to: 'Casablanca', depart: '08h30', duration: '2h10', price: 35, operator: 'ONCF' },
