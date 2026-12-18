@@ -73,7 +73,7 @@ function cancelBooking(id) {
   if (i < 0) throw new Error('Réservation introuvable');
   const [b] = db.bookings.splice(i, 1);
   const f = findItem(b.refId);
-  if (f && f.kind === 'match') f.item.seatsLeft += b.persons;
+  // Aucune capacité de billets FIFA n'est gérée localement.
   emit('bookings');
   notify(`Réservation annulée : ${b.title}.`);
   return b;
