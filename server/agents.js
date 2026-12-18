@@ -131,7 +131,9 @@ Règles : pour les matchs, ne crée jamais d'action "book" ; renvoie vers https:
   const plan = llm.parseJSON(out);
   plan.agents = (plan.agents || []).filter(a => KIND_AGENT_VALUES.has(a));
   plan.params = { persons: 1, nights: 1, ...(plan.params || {}) };
-  plan.actions = (plan.actions || []).filter(a => a && a.type);
+  plan.actions = (plan.actions || []).filter(a => a && a.type && !(a.type === 'book' && tools.findItem(a.refId)?.kind === 'match'));
+  const asksForTickets = /billet|ticket|acheter|acheter|réserver|reserve|places?|match|\\bvs\\b/i.test(norm(text));
+  if (asksForTickets && (plan.agents || []).includes('matchs')) plan.actions.push({ type: 'official_ticketing' });
   plan.mode = 'llm';
   return plan;
 }
@@ -198,7 +200,7 @@ function localMessage(id, data, acts) {
 function localSummary(plan, results) {
   const ok = results.filter(r => r.ok);
   if (ok.some(r => r.type === 'sos')) return "J'ai alerté l'Agent Urgence : votre dossier est ouvert et un conseiller vous rappelle. Suivez les consignes ci-dessus.";
-  if (ok.length) return `Vos agents ont exécuté ${ok.length} action(s) : ${ok.map(r => r.type === 'book' ? 'réservation' : r.type === 'cancel' ? 'annulation' : 'ajout à l’itinéraire').join(', ')}. Tout est synchronisé sur le web et le mobile.`;
+  if (ok.length) return `Vos agents ont exécuté ${ok.length} action(s) : ${ok.map(r => r.type === 'book' ? 'simulation de réservation' : r.type === 'official_ticketing' ? 'orientation vers la billetterie FIFA' : r.type === 'cancel' ? 'annulation' : 'ajout à l’itinéraire').join(', ')}. Tout est synchronisé sur le web et le mobile.`;
   if (results.length) return 'Je n’ai pas pu exécuter votre demande — voir le détail ci-dessus.';
   return `Vos agents ont coordonné votre trajet${plan.params.city ? ' vers ' + plan.params.city : ''}. Demandez-moi de réserver, d’ajouter une étape ou d’annuler.`;
 }
