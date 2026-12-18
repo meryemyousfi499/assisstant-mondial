@@ -89,7 +89,7 @@ function localPlan(text) {
       keep.add(ag);
       if (!agents.includes(ag)) agents.push(ag);
       const it = pick(kind);
-      if (it) actions.push(wantsBook ? { type: 'book', refId: it.id, persons, nights } : { type: 'itinerary_add', refId: it.id });
+      if (it) actions.push(kind === 'match' ? { type: 'official_ticketing', refId: it.id } : (wantsBook ? { type: 'book', refId: it.id, persons, nights } : { type: 'itinerary_add', refId: it.id }));
     }
     // Réservation explicite : seuls les agents des éléments réservés répondent
     if (keep.size) agents = [...keep];
@@ -110,7 +110,7 @@ function localPlan(text) {
 function catalogBrief() {
   const c = catalog;
   return [
-    'MATCHS: ' + c.matches.map(m => `${m.id}=${m.teams} (${m.city}, ${m.stadium}, ${m.day} ${m.date} ${m.time}, ${m.price}€)`).join(' | '),
+    'MATCHS: ' + c.matches.map(m => `${m.id}=${m.teams} (${m.city}, ${m.stadium}, ${m.day} ${m.date} ${m.time}; billetterie officielle FIFA uniquement)`).join(' | '),
     'TRANSPORTS: ' + c.transports.map(t => `${t.id}=${t.name} ${t.type} ${t.from}→${t.to} ${t.depart} ${t.price}€`).join(' | '),
     'EXCURSIONS: ' + c.places.map(p => `${p.id}=${p.name} (${p.city}, ${p.price}€)`).join(' | '),
     'HEBERGEMENTS: ' + c.stays.map(s => `${s.id}=${s.name} (${s.city}, ${s.price}€)`).join(' | '),
@@ -126,7 +126,7 @@ ${catalogBrief()}
 RÈGLE ESSENTIELLE : mobilise le MINIMUM d'agents, uniquement ceux dont le domaine est directement concerné par la demande (le plus souvent un seul). Salutation, remerciement, bavardage, question sur toi ou hors sujet → "agents": [] et "reply" = ta réponse courte et chaleureuse (dans la langue de l'utilisateur) qui propose ton aide.
 Produis un plan JSON : {"reply":"...(seulement si agents est vide)","agents":[...ids d'agents utiles...],"params":{"city":string|null,"to":string|null,"persons":number,"nights":number},
 "actions":[ {"type":"book","refId":"M1","persons":2,"nights":1} | {"type":"itinerary_add","refId":"P1"} | {"type":"cancel","bookingId":"B..."} | {"type":"sos","category":"perte|vol|sante|accident|assistance","description":"...","location":"..."} ]}
-Règles : n'ajoute une action "book" que si l'utilisateur demande explicitement de réserver/acheter ; "itinerary_add" s'il demande d'ajouter/planifier ; "sos" pour toute urgence ; "cancel" pour une annulation. Sinon actions = [].`;
+Règles : pour les matchs, ne crée jamais d'action "book" ; renvoie vers https://www.fifa.com/fr/tickets via l'action "official_ticketing". N'ajoute une action "book" que pour transports, excursions et hébergements de test si l'utilisateur demande explicitement de réserver/acheter ; "itinerary_add" s'il demande d'ajouter/planifier ; "sos" pour toute urgence ; "cancel" pour une annulation. Sinon actions = [].`;
   const out = await llm.complete({ system, messages: [...history.slice(-6), { role: 'user', content: text }], json: true, maxTokens: 500 });
   const plan = llm.parseJSON(out);
   plan.agents = (plan.agents || []).filter(a => KIND_AGENT_VALUES.has(a));
@@ -142,7 +142,9 @@ function runActions(plan, ctx) {
   const results = [];
   for (const a of plan.actions) {
     try {
-      if (a.type === 'book') {
+      if (a.type === 'official_ticketing') {
+        results.push({ agent: 'matchs', type: 'official_ticketing', ok: true, url: 'https://www.fifa.com/fr/tickets', message: 'Les billets sont vendus exclusivement par la FIFA.' });
+      } else if (a.type === 'book') {
         const f = tools.findItem(a.refId); if (!f) throw new Error(`Référence inconnue ${a.refId}`);
         const b = tools.createBooking({ refId: a.refId, persons: a.persons || plan.params.persons, nights: a.nights || plan.params.nights, by: KIND_AGENT[f.kind] });
         results.push({ agent: KIND_AGENT[f.kind], type: 'book', ok: true, booking: b });
@@ -166,7 +168,7 @@ function runActions(plan, ctx) {
 function agentData(id, plan) {
   const { city, to } = plan.params || {};
   const c = city || to;
-  if (id === 'matchs') { const m = tools.filter('match', c ? { city: c } : {}); return { matchs: (m.length ? m : catalog.matches).slice(0, 3), mesBillets: store.db.bookings.filter(b => b.kind === 'match').slice(0, 3) }; }
+  if (id === 'matchs') { const m = tools.filter('match', c ? { city: c } : {}); return { matchs: (m.length ? m : catalog.matches).slice(0, 3).map(({id,teams,city,stadium,date,day,time}) => ({id,teams,city,stadium,date,day,time,ticketing:'FIFA official only'})), billetterie: 'https://www.fifa.com/fr/tickets' }; }
   if (id === 'mobilite') { let t = tools.filter('transport', to ? { to } : c ? { city: c } : {}); if (!t.length) t = catalog.transports.slice(0, 3); return { transports: t.slice(0, 4) }; }
   if (id === 'tourisme') { const p = tools.filter('place', c ? { city: c } : {}); return { excursions: (p.length ? p : catalog.places.filter(x => x.eco)).slice(0, 3), fanzones: tools.filter('fanzone', c ? { city: c } : {}).slice(0, 2) }; }
   if (id === 'hebergement') { const s = tools.filter('stay', c ? { city: c } : {}); return { hebergements: (s.length ? s : catalog.stays).slice(0, 3) }; }
@@ -177,7 +179,8 @@ function agentData(id, plan) {
 /* ================= Rédaction (templates locaux) ================= */
 function fmtAction(r) {
   if (!r.ok) return `⚠️ Action impossible : ${r.error}`;
-  if (r.type === 'book') { const b = r.booking; return `✅ Réservé : ${b.title} — ${b.persons} pers.${b.nights > 1 ? `, ${b.nights} nuits` : ''}${b.total ? `, ${b.total} €` : ' (gratuit)'}${b.seat ? `, ${b.seat}` : ''}. Réf. ${b.id}.`; }
+  if (r.type === 'official_ticketing') return `🎟️ Les billets de match sont vendus exclusivement par la FIFA. Consultez la billetterie officielle : ${r.url}. Aucun billet n’a été vendu ni réservé ici.`;
+  if (r.type === 'book') { const b = r.booking; return `🧪 Réservation de test créée : ${b.title} — ${b.persons} pers.${b.nights > 1 ? `, ${b.nights} nuits` : ''}${b.total ? `, ${b.total} €` : ' (gratuit)'}${b.seat ? `, ${b.seat}` : ''}. Réf. ${b.id}.`; }
   if (r.type === 'cancel') return `❎ Réservation annulée : ${r.booking.title} (réf. ${r.booking.id}).`;
   if (r.type === 'itinerary_add') return `📍 Ajouté à votre itinéraire : ${r.step.title} (${r.step.when}).`;
   if (r.type === 'sos') return `🚨 Dossier ${r.incident.id} ouvert (${r.incident.category}). ${r.incident.advice}`;
@@ -185,7 +188,7 @@ function fmtAction(r) {
 }
 function localMessage(id, data, acts) {
   const done = acts.map(fmtAction).join(' ');
-  if (id === 'matchs') return done || data.matchs.slice(0, 2).map(m => `${m.teams} — ${m.stadium}, ${m.day} ${m.time} (${m.capacity}% de capacité, ${m.seatsLeft} places, ${m.price} €)`).join(' • ') + '. Dites « réserve 2 billets pour Maroc vs Portugal » pour acheter.';
+  if (id === 'matchs') return done || data.matchs.slice(0, 2).map(m => `${m.teams} — ${m.stadium}, ${m.day} ${m.time}`).join(' • ') + '. Pour les billets, consultez exclusivement la billetterie officielle FIFA : https://www.fifa.com/fr/tickets. Je peux vous aider à préparer le trajet et le séjour, mais je ne vends pas de billets.';
   if (id === 'mobilite') return done || data.transports.slice(0, 2).map(t => `${t.name} ${t.from} → ${t.to}, départ ${t.depart} (${t.duration}, ${t.price ? t.price + ' €' : 'gratuit'})`).join(' • ') + '.';
   if (id === 'tourisme') return done || data.excursions.slice(0, 2).map(p => `${p.name} (${p.type}, ★ ${p.rating}, ${p.price} €) : ${p.desc}`).join(' • ');
   if (id === 'hebergement') return done || data.hebergements.slice(0, 2).map(s => `${s.name} — ★ ${s.rating}, ${s.type}, ${s.price} €${s.activity ? '' : '/nuit'}`).join(' • ') + '.';
