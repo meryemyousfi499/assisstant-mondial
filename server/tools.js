@@ -31,9 +31,9 @@ function search(q, limit = 12) {
 }
 function subOf(kind, it) {
   if (kind === 'match') return `${it.city} • ${it.day} ${it.time} • Billetterie officielle FIFA`;
-  if (kind === 'transport') return `${it.type} • départ ${it.depart} • ${it.duration} • ${it.price ? it.price + ' €' : 'gratuit'}`;
-  if (kind === 'stay') return `${it.city} • ★ ${it.rating} • ${it.price} €${it.activity ? '' : '/nuit'}`;
-  if (kind === 'place') return `${it.type} • ${it.city} • ★ ${it.rating} • ${it.price} €`;
+  if (kind === 'transport') return `${it.type} • départ indicatif ${it.depart} • durée indicative ${it.duration} • tarif de simulation ${it.price ? it.price + ' €' : 'gratuit'}`;
+  if (kind === 'stay') return `${it.city} • note indicative ${it.rating} • tarif de simulation ${it.price} €${it.activity ? '' : '/nuit'}`;
+  if (kind === 'place') return `${it.type} • ${it.city} • note indicative ${it.rating} • tarif de simulation ${it.price} €`;
   return `${it.city} • ${it.desc}`;
 }
 function filter(kind, { city, type, to, from } = {}) {
@@ -59,7 +59,7 @@ function createBooking({ refId, persons = 1, date, nights = 1, by = 'Voyageur' }
     id: uid('B'), kind, refId, label: LABEL[kind], title: titleOf(kind, item),
     date: date || item.date || new Date(Date.now() + 86400000).toISOString().slice(0, 10),
     time: item.time || item.depart || null, persons, nights,
-    total: (item.price || 0) * persons * nights, status: 'confirmée (simulation)', paymentStatus: 'simulation_paid', source: 'simulation', isSimulation: true, createdAt: now(), by
+    total: (item.price || 0) * persons * nights, status: 'en attente (simulation)', paymentStatus: 'simulation_pending', source: 'simulation', isSimulation: true, createdAt: now(), by
   };
   b.qr = `SIMULATION|MUNDIAL2030|${b.id}|${refId}|${b.date}|${persons}P`;
   if (kind === 'transport') b.seat = `Voiture ${1 + Math.floor(Math.random() * 8)} • Place ${10 + Math.floor(Math.random() * 60)}`;
