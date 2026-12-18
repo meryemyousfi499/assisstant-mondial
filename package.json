@@ -1,0 +1,13 @@
+{
+  "name": "mundial2030-terroir",
+  "version": "2.0.0",
+  "description": "Assistant touristique multi-agents — Coupe du Monde 2030 (Maroc • Espagne • Portugal) & tourisme régional",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

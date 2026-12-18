@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mundial 2030 & Terroir — Tableau de Bord</title>
+<link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="assets/css/theme.css">
+<link rel="stylesheet" href="assets/css/dashboard.css">
+</head>
+<body>
+<div class="app">
+  <!-- En-tête -->
+  <header class="top">
+    <div class="brand">
+      <span id="logo"></span>
+      <div>
+        <h1>MUNDIAL 2030 &amp; TERROIR</h1>
+        <p data-i18n="subtitle">Assistant Touristique Multi-Agents — Maroc • Espagne • Portugal</p>
+      </div>
+    </div>
+    <div class="search-wrap">
+      <label class="search"><span data-ic="search" data-size="15"></span><input id="q" data-i18n-ph="search" placeholder="Rechercher matchs, transport, villages, artisanat..." autocomplete="off"></label>
+      <div class="dd search-dd" id="searchDD" hidden></div>
+    </div>
+    <div class="top-right">
+      <button class="sync" id="syncBtn" title="Supervision des agents"><span class="dot" id="syncDot"></span><b id="agentCount">6</b>&nbsp;<span data-i18n="synced">Agents Synchronisés</span></button>
+      <div class="rel">
+        <button class="lang" id="lang"><span id="langLbl">FR</span> <span data-ic="chevron" data-size="14"></span></button>
+        <div class="dd menu" id="langDD" hidden>
+          <button data-lang="fr">🇫🇷 Français</button><button data-lang="en">🇬🇧 English</button><button data-lang="es">🇪🇸 Español</button><button data-lang="pt">🇵🇹 Português</button><button data-lang="ar">🇲🇦 العربية</button>
+        </div>
+      </div>
+      <div class="rel">
+        <button class="bell" id="bell" title="Notifications"><span data-ic="bell" data-size="18"></span><i id="bellBadge" hidden></i></button>
+        <div class="dd notif-dd" id="notifDD" hidden></div>
+      </div>
+      <div class="rel">
+        <button id="avatarBtn"><img class="avatar" src="assets/img/avatar.jpg" alt="Thomas M."></button>
+        <div class="dd menu" id="userDD" hidden>
+          <button data-act="bookings"><span data-ic="ticket" data-size="15"></span> <span data-i18n="my_bookings">Mes réservations</span></button>
+          <button data-act="profile"><span data-ic="user" data-size="15"></span> <span data-i18n="profile">Mon profil</span></button>
+          <button data-act="mobile"><span data-ic="phone" data-size="15"></span> Ouvrir l'app mobile</button>
+          <button data-act="reset" class="danger"><span data-ic="x" data-size="15"></span> <span data-i18n="reset">Réinitialiser les données</span></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Barre latérale -->
+  <aside class="side">
+    <nav id="nav">
+      <a data-view="dashboard" class="on"><span data-ic="grid"></span><span data-i18n="nav_dash">Tableau de Bord</span></a>
+      <a data-view="map"><span data-ic="map"></span><span data-i18n="nav_map">Carte Interactive 3D</span></a>
+      <a data-view="agents"><span data-ic="users"></span><span data-i18n="nav_agents">Supervision Multi-Agents</span></a>
+      <a data-view="itineraries"><span data-ic="route"></span><span data-i18n="nav_itin">Itinéraires &amp; Terroir</span></a>
+      <a data-view="transports"><span data-ic="bus"></span><span data-i18n="nav_tr">Transports &amp; Navettes</span></a>
+      <a data-view="eco"><span data-ic="leaf"></span><span data-i18n="nav_eco">Écotourisme &amp;<br>Coopératives</span></a>
+      <a data-view="urgence"><span data-ic="phone"></span><span data-i18n="nav_sos">Urgence &amp; Assistance<br>24/7</span></a>
+    </nav>
+    <button class="me" data-act="profile"><img src="assets/img/avatar.jpg" alt=""><div><b id="meName">Thomas M.</b><span data-i18n="traveler">Voyageur</span></div></button>
+  </aside>
+
+  <!-- Contenu principal -->
+  <main class="main" id="main">
+    <section class="kpis">
+      <button class="card kpi" data-goto="eco-match"><span class="tile-ic t-gold" data-ic="trophy"></span><div><b data-i18n="k_match">Match du Jour</b><span id="kMatch">—</span><small id="kMatch2">—</small></div></button>
+      <button class="card kpi" data-goto="itineraries"><span class="tile-ic t-green" data-ic="mountain"></span><div><b data-i18n="k_itin">Itinéraire Régional</b><span id="kItin">Circuit Atlas (Imlil/Toubkal)</span><small id="kItin2">Fluide</small></div></button>
+      <button class="card kpi" data-goto="transports"><span class="tile-ic t-teal" data-ic="train"></span><div><b data-i18n="k_tr">Transport Intermodal</b><span id="kTr">TGV Al Boraq &amp; Bus Régionaux</span><small id="kTr2">Connectés</small></div></button>
+    </section>
+
+    <section class="card mapwrap">
+      <div id="map"></div>
+      <button class="locate" id="locate" title="Ma position"><span data-ic="locate" data-size="16"></span></button>
+    </section>
+
+    <section class="charts">
+      <div class="card chart"><b data-i18n="c_aff">Affluence &amp; Flux</b><svg id="chAff" viewBox="0 0 200 70" preserveAspectRatio="none"></svg><span class="chart-v" id="vAff"></span></div>
+      <div class="card chart"><b data-i18n="c_eco">Éco-Responsabilité<br>(Éco-Tourisme)</b><svg id="chEco" viewBox="0 0 200 60" preserveAspectRatio="none"></svg><span class="chart-v" id="vEco"></span></div>
+      <div class="card chart"><b data-i18n="c_inter">Intermodalité</b><span class="muted sm" data-i18n="c_inter2">Train, Navettes, Randonnée</span><div id="chInter"></div></div>
+    </section>
+  </main>
+
+  <!-- Vues secondaires -->
+  <main class="main view" id="viewPane" hidden></main>
+
+  <!-- Orchestrateur -->
+  <aside class="orch" id="chatbox" hidden>
+    <div class="orch-h"><span class="bot" data-ic="bot" data-size="26"></span><div><b>Assistant IA</b><span><span class="dot" style="width:6px;height:6px;margin-right:4px"></span><span data-i18n="online">En ligne</span> • <em id="engine">…</em></span></div><button class="chat-x" id="chatClose" title="Réduire"><span data-ic="x" data-size="18"></span></button></div>
+    <div class="feed" id="feed"></div>
+    <div class="chips" id="chips"></div>
+    <div class="orch-f">
+      <button class="btn-teal book" id="book"><span data-i18n="book">Réserver</span><br><small data-i18n="book2">(Billet, Navette, Lodge)</small></button>
+      <div class="count"><b id="bookCount">2 386</b><span data-i18n="booked">réservations coordonnées</span></div>
+      <form class="ask" id="ask"><input id="askIn" data-i18n-ph="ask" placeholder="Écrivez votre message..." autocomplete="off"><button id="askBtn"><span data-ic="send" data-size="15"></span></button></form>
+    </div>
+  </aside>
+</div>
+
+<!-- Bouton flottant du chatbot -->
+<button class="fab" id="fab" title="Discuter avec l'assistant"><span data-ic="chat" data-size="26"></span><i id="fabDot" hidden></i></button>
+
+<!-- Fenêtre modale générique -->
+<div class="modal" id="modal" hidden><div class="modal-in card"><button class="modal-x" id="modalX"><span data-ic="x" data-size="18"></span></button><div id="modalBody"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="assets/vendor/leaflet/leaflet.js"></script>
+<script src="assets/vendor/qrcode.js"></script>
+<script src="assets/js/icons.js"></script>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/countries.js"></script>
+<script src="assets/js/mapkit.js"></script>
+<script src="assets/js/dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+:root{
+  --bg:#fbf8f2; --panel:#ffffff; --side:#fdfbf7; --line:#ece5d6; --line2:#f2ede2;
+  --ink:#24231f; --muted:#7c7668; --soft:#a29b8b;
+  --gold:#b8862b; --gold-soft:#f6ecd8; --teal:#2f6f6a; --teal-d:#245a56; --teal-soft:#e7f1ef;
+  --green:#2e9e6b; --green-soft:#e6f5ec; --red:#c0392b; --red-soft:#fbe9e6; --amber:#d08a1e; --amber-soft:#fcf1de;
+  --radius:12px; --shadow:0 1px 2px rgba(60,50,30,.05),0 4px 14px rgba(60,50,30,.05);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--bg);font-size:13px;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input{font:inherit;color:inherit}
+.ic{flex:none;display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.muted{color:var(--muted)}
+.tile-ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;flex:none}
+.t-gold{background:var(--gold-soft);color:var(--gold)} .t-teal{background:var(--teal-soft);color:var(--teal)}
+.t-green{background:var(--green-soft);color:var(--green)} .t-red{background:var(--red-soft);color:var(--red)} .t-amber{background:var(--amber-soft);color:var(--amber)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;box-shadow:0 0 0 3px rgba(46,158,107,.18)}
+.btn-teal{background:var(--teal);color:#fff;border-radius:10px;padding:10px 14px;font-weight:600}
+.btn-teal:hover{background:var(--teal-d)}
+.btn-ghost{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:500}
+.btn-ghost:hover{border-color:var(--gold)}
+.star{color:#e0a526}
+/* Carte Leaflet */
+.leaflet-container{background:#cfe3e6;font-family:inherit}
+.mk{display:flex;flex-direction:column;align-items:flex-start;pointer-events:auto}
+.mk .pin,.mk2 .pin{width:12px;height:12px;border-radius:50%;background:var(--teal);border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.mk .lbl,.mk2 .lbl{font-weight:600;font-size:12px;color:#2b2a26;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 4px #fff;line-height:1.15;white-space:nowrap;margin-top:2px}
+.mk .lbl small,.mk2 .lbl small{display:block;font-weight:500;font-size:10.5px}
+.mk .emo{font-size:26px;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+.mk2{position:relative}
+.mk2 .pin{display:block}
+.mk2 .lbl{position:absolute;top:50%;transform:translateY(-50%)}
+.mk2 .lbl.r{left:calc(100% + 5px)} .mk2 .lbl.l{right:calc(100% + 5px);text-align:right} .mk2 .lbl.lt{right:calc(100% + 5px);text-align:right;transform:translateY(-88%)} .mk2 .lbl.lb{right:calc(100% + 5px);text-align:right;transform:translateY(-10%)} .mk2 .lbl.b{top:calc(100% + 1px);left:50%;transform:translateX(-50%)}
+.mk2 .art{position:absolute;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.2))}
+.leaflet-container{background:#cfe3e6}
+.leaflet-control-attribution{font-size:8px!important;opacity:.7}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:#e3dccb;border-radius:6px}
+[hidden]{display:none!important}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#24231f;color:#fff;padding:10px 16px;border-radius:10px;font-size:12.5px;opacity:0;transition:.3s;pointer-events:none;z-index:9999;max-width:min(560px,92%);line-height:1.4;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}

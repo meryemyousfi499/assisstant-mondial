@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fbf8f2">
+<title>Mundial 2030 — App Voyageur</title>
+<link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="assets/css/theme.css">
+<link rel="stylesheet" href="assets/css/mobile.css">
+</head>
+<body>
+<div class="device" id="device">
+  <div class="screen">
+    <div class="status"><b id="clock">09:41</b><span class="island"></span><span class="sig"><i></i><i></i><i></i><i></i> 5G <em></em></span></div>
+
+    <!-- ACCUEIL -->
+    <section class="page" data-page="home">
+      <div class="scroll">
+        <div class="hello"><div><h2><span data-i18n="hello">Bonjour</span>, <span id="uName">Thomas</span> 👋</h2><p><span data-ic="pin" data-size="12"></span> <span id="uCity">Casablanca</span> • <span data-i18n="live_now">En direct</span> <span class="sep"></span> <span class="sun" data-ic="sun" data-size="13"></span> <span id="weather">…</span></p></div><button class="bellm" id="bellM"><span data-ic="bell" data-size="19"></span><i id="bellDot" hidden></i></button></div>
+        <h3 data-i18n="mydash">Mon Tableau de Bord 2030</h3>
+        <div class="quick">
+          <button data-go="tickets"><span data-ic="ticket"></span><span data-i18n="q_tix">Mes Billets FIFA</span><em class="cnt" id="cTix"></em></button>
+          <button data-tab="itin"><span data-ic="map"></span><span data-i18n="q_itin">Mon Itinéraire</span><em class="cnt" id="cItin"></em></button>
+          <button data-go="transports"><span data-ic="bus"></span><span data-i18n="q_tr">Mes Transports</span><em class="cnt" id="cTr"></em></button>
+          <button data-go="sos" class="red"><span data-ic="phone"></span><span data-i18n="q_sos">Assistance</span></button>
+        </div>
+        <button class="event" id="eventCard"><span class="flag"><svg viewBox="0 0 30 40" width="22" height="30"><rect width="30" height="40" rx="3" fill="#c1272d"/><path d="m15 12 2.4 7.3h7.6l-6.2 4.5 2.4 7.3-6.2-4.5-6.2 4.5 2.4-7.3-6.2-4.5h7.6z" fill="none" stroke="#006233" stroke-width="1.6"/></svg></span><div><b id="evTitle">Prochain événement</b><span id="evPlace">—</span><small id="evSub">—</small></div></button>
+        <h3 data-i18n="escapes">Échappées Régionales Recommandées<br>(Hors-Stades)</h3>
+        <div class="hero" id="hero"></div>
+        <div class="minis" id="minis"></div>
+      </div>
+    </section>
+
+    <!-- ASSISTANT IA -->
+    <section class="page" data-page="assistant">
+      <div class="scroll" id="aScroll">
+        <h2 class="atitle">Mundial 2030 Assistant IA</h2>
+        <p class="asub">Orchestrateur IA • <span id="nActive">5</span> <span data-i18n="active">agents actifs</span> • <em id="engineM"></em></p>
+        <div class="minimap"><div id="mmap"></div><span class="routelbl" id="routeLbl">Casablanca → Marrakech → Imlil (Haut Atlas)</span></div>
+        <div class="mcard ticketc" id="ticketCard"></div>
+        <div class="mcard row" id="stayCard"></div>
+        <div class="mcard row" id="actCard"></div>
+        <div class="mcard orchc"><b>Orchestrateur</b><p id="orchMsg">Vos agents sont prêts. Demandez-moi de réserver un match, un trajet ou une excursion.</p>
+          <div class="acts"><button class="btn-ghost" data-tab="itin" data-i18n="see_itin">Voir l'itinéraire complet</button><button class="btn-ghost" id="bookShuttle" data-i18n="book_sh">Réserver navettes</button></div></div>
+        <div id="thread"></div>
+        <div class="mchips" id="mchips"></div>
+      </div>
+      <div class="composer">
+        <div class="wave" id="wave"><span class="bars" id="barsL"></span><button class="vbtn" id="voice" title="Dicter"><span data-ic="ball" data-size="18"></span></button><span class="bars" id="barsR"></span><button class="micI" id="mic" title="Dicter"><span data-ic="mic" data-size="16"></span></button></div>
+        <form id="mAsk"><input id="mIn" data-i18n-ph="ask_m" placeholder="Posez une question à l'assistant..." autocomplete="off"><button id="mSend"><span data-ic="send" data-size="15"></span></button></form>
+      </div>
+    </section>
+
+    <!-- ITINÉRAIRES -->
+    <section class="page" data-page="itin"><div class="scroll"><h2 class="atitle" data-i18n="t_itin">Itinéraires</h2><p class="asub" id="itinSub">—</p>
+      <div class="acts" style="margin-bottom:6px"><a class="btn-ghost" href="/api/itinerary.ics" download>📅 .ics</a><button class="btn-ghost" id="itinAdd">+ Ajouter une étape</button><button class="btn-ghost" id="itinOpt">🤖 Optimiser</button></div>
+      <div id="itinList"></div></div></section>
+    <!-- FAN ZONES -->
+    <section class="page" data-page="fan"><div class="scroll"><h2 class="atitle" data-i18n="t_fan">Fan Zones</h2><p class="asub">Maroc • Espagne • Portugal</p><div class="minimap" style="height:180px"><div id="fmap"></div></div><div id="fanList"></div></div></section>
+    <!-- PROFIL -->
+    <section class="page" data-page="profile"><div class="scroll"><div class="prof"><img src="assets/img/avatar.jpg" alt=""><h2 id="pName">Thomas M.</h2><p class="muted">Voyageur • Pass Mundial 2030</p></div><div id="profList"></div></div></section>
+
+    <!-- Panneau de détails -->
+    <div class="sheet" id="sheet"><div class="sheet-in"><button class="close" id="sheetClose"><span data-ic="x" data-size="18"></span></button><div id="sheetBody"></div></div></div>
+
+    <nav class="tabs" id="tabs">
+      <button data-tab="home"><span data-ic="home" data-size="20"></span><span data-i18n="t_home">Accueil</span></button>
+      <button data-tab="assistant"><span data-ic="chat" data-size="20"></span><span data-i18n="t_ai">Assistant IA</span></button>
+      <button data-tab="itin"><span data-ic="map" data-size="20"></span><span data-i18n="t_itin">Itinéraires</span></button>
+      <button data-tab="fan"><span data-ic="ball" data-size="20"></span><span data-i18n="t_fan">Fan Zones</span></button>
+      <button data-tab="profile"><span data-ic="user" data-size="20"></span><span data-i18n="t_prof">Profil</span></button>
+    </nav>
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+<script src="assets/vendor/leaflet/leaflet.js"></script>
+<script src="assets/vendor/qrcode.js"></script>
+<script src="assets/js/icons.js"></script>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/countries.js"></script>
+<script src="assets/js/mapkit.js"></script>
+<script src="assets/js/mobile.js"></script>
+</body>
+</html>

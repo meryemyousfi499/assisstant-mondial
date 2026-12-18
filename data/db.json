@@ -1,0 +1,640 @@
+{
+  "user": {
+    "name": "Thomas M.",
+    "first": "Thomas",
+    "role": "Voyageur",
+    "city": "Casablanca",
+    "lang": "fr"
+  },
+  "bookings": [
+    {
+      "id": "BMXSX912ZA2A",
+      "kind": "place",
+      "refId": "P1",
+      "label": "Excursion",
+      "title": "Vallée de l'Ourika & Haut Atlas",
+      "date": "2026-12-19",
+      "time": null,
+      "persons": 1,
+      "nights": 1,
+      "total": 35,
+      "status": "confirmée",
+      "createdAt": "2026-12-18T11:45:28.763Z",
+      "by": "Voyageur",
+      "qr": "MUNDIAL2030|BMXSX912ZA2A|P1|2026-12-19|1P"
+    },
+    {
+      "id": "BMXS1HME1EXC",
+      "kind": "stay",
+      "refId": "S1",
+      "label": "Hébergement",
+      "title": "Éco-Lodge de l'Atlas • Imlil",
+      "date": "2026-12-18",
+      "time": null,
+      "persons": 1,
+      "nights": 1,
+      "total": 85,
+      "status": "confirmée",
+      "createdAt": "2026-12-17T20:56:21.913Z",
+      "by": "hebergement",
+      "qr": "MUNDIAL2030|BMXS1HME1EXC|S1|2026-12-18|1P"
+    },
+    {
+      "id": "BMXS1HME0MDP",
+      "kind": "transport",
+      "refId": "T2",
+      "label": "Transport",
+      "title": "Train Al Atlas : Casablanca → Marrakech",
+      "date": "2026-12-18",
+      "time": "09h00",
+      "persons": 1,
+      "nights": 1,
+      "total": 15,
+      "status": "confirmée",
+      "createdAt": "2026-12-17T20:56:21.912Z",
+      "by": "mobilite",
+      "qr": "MUNDIAL2030|BMXS1HME0MDP|T2|2026-12-18|1P",
+      "seat": "Voiture 1 • Place 54"
+    },
+    {
+      "id": "BMXS1HMDY8U9",
+      "kind": "match",
+      "refId": "M1",
+      "label": "Billet match",
+      "title": "Maroc vs Portugal — Grand Stade Hassan II",
+      "date": "2030-06-15",
+      "time": "20:00",
+      "persons": 1,
+      "nights": 1,
+      "total": 120,
+      "status": "confirmée",
+      "createdAt": "2026-12-17T20:56:21.910Z",
+      "by": "matchs",
+      "qr": "MUNDIAL2030|BMXS1HMDY8U9|M1|2030-06-15|1P"
+    },
+    {
+      "id": "BMXS1HMDV9J7",
+      "kind": "transport",
+      "refId": "T1",
+      "label": "Transport",
+      "title": "TGV Al Boraq : Tanger → Casablanca",
+      "date": "2026-12-18",
+      "time": "08h30",
+      "persons": 1,
+      "nights": 1,
+      "total": 35,
+      "status": "confirmée",
+      "createdAt": "2026-12-17T20:56:21.907Z",
+      "by": "mobilite",
+      "qr": "MUNDIAL2030|BMXS1HMDV9J7|T1|2026-12-18|1P",
+      "seat": "Voiture 2 • Place 14"
+    }
+  ],
+  "itinerary": [
+    {
+      "id": "I1",
+      "when": "Sam 08h30",
+      "title": "TGV Al Boraq → Casablanca",
+      "sub": "Voiture 4",
+      "refType": "transport",
+      "refId": "T1"
+    },
+    {
+      "id": "I2",
+      "when": "Sam 20h00",
+      "title": "Maroc vs Portugal — Grand Stade Hassan II",
+      "sub": "Navettes spéciales activées",
+      "refType": "match",
+      "refId": "M1"
+    },
+    {
+      "id": "I3",
+      "when": "Dim 09h00",
+      "title": "Train Al Atlas → Marrakech",
+      "sub": "Correspondance bus ligne 7",
+      "refType": "transport",
+      "refId": "T2"
+    },
+    {
+      "id": "I4",
+      "when": "Dim 14h00",
+      "title": "Éco-Lodge de l'Atlas • Imlil",
+      "sub": "★ 4.9 Tourisme Responsable",
+      "refType": "stay",
+      "refId": "S1"
+    },
+    {
+      "id": "IMXS16Z5Z3P5",
+      "refType": "match",
+      "refId": "M1",
+      "when": "Sam 20h00",
+      "title": "Maroc vs Portugal — Grand Stade Hassan II",
+      "sub": "Casablanca • Samedi 20:00 • 120 €"
+    },
+    {
+      "id": "IMXSWRH7YRRT",
+      "refType": "match",
+      "refId": "M1",
+      "when": "Sam 20h00",
+      "title": "Maroc vs Portugal — Grand Stade Hassan II",
+      "sub": "Casablanca • Samedi 20:00 • 120 €"
+    },
+    {
+      "id": "IMXSWRH84N0Q",
+      "refType": "place",
+      "refId": "P1",
+      "when": "À planifier",
+      "title": "Vallée de l'Ourika & Haut Atlas",
+      "sub": "Écotourisme • Marrakech • ★ 4.9 • 35 €"
+    }
+  ],
+  "notifications": [
+    {
+      "id": "NMXSX91304SA",
+      "text": "Réservation confirmée : Vallée de l'Ourika & Haut Atlas (1 pers., 35 €).",
+      "time": "2026-12-18T11:45:28.764Z",
+      "read": false
+    },
+    {
+      "id": "NMXSWRH85KOV",
+      "text": "Ajouté à l'itinéraire : Vallée de l'Ourika & Haut Atlas.",
+      "time": "2026-12-18T11:31:49.877Z",
+      "read": false
+    },
+    {
+      "id": "NMXSWRH821ZU",
+      "text": "Ajouté à l'itinéraire : Maroc vs Portugal — Grand Stade Hassan II.",
+      "time": "2026-12-18T11:31:49.874Z",
+      "read": false
+    },
+    {
+      "id": "NMXS1HME23CB",
+      "text": "Réservation confirmée : Éco-Lodge de l'Atlas • Imlil (1 pers., 85 €).",
+      "time": "2026-12-17T20:56:21.914Z",
+      "read": false
+    },
+    {
+      "id": "NMXS1HME1HEC",
+      "text": "Réservation confirmée : Train Al Atlas : Casablanca → Marrakech (1 pers., 15 €).",
+      "time": "2026-12-17T20:56:21.913Z",
+      "read": false
+    },
+    {
+      "id": "NMXS1HMDZF95",
+      "text": "Réservation confirmée : Maroc vs Portugal — Grand Stade Hassan II (1 pers., 120 €).",
+      "time": "2026-12-17T20:56:21.911Z",
+      "read": false
+    },
+    {
+      "id": "NMXS1HMDXIT8",
+      "text": "Réservation confirmée : TGV Al Boraq : Tanger → Casablanca (1 pers., 35 €).",
+      "time": "2026-12-17T20:56:21.909Z",
+      "read": false
+    },
+    {
+      "id": "NMXS17ZAY5TT",
+      "text": "Réservation annulée : TGV Al Boraq : Tanger → Casablanca.",
+      "time": "2026-12-17T20:48:52.090Z",
+      "read": false
+    },
+    {
+      "id": "NMXS17SWOY6A",
+      "text": "Réservation confirmée : TGV Al Boraq : Tanger → Casablanca (1 pers., 35 €).",
+      "time": "2026-12-17T20:48:43.800Z",
+      "read": false
+    },
+    {
+      "id": "NMXS17EB0Z42",
+      "text": "Ajouté à l'itinéraire : France vs Sénégal — Stade Prince Moulay Abdellah.",
+      "time": "2026-12-17T20:48:24.877Z",
+      "read": false
+    },
+    {
+      "id": "NMXS16Z61BVC",
+      "text": "Ajouté à l'itinéraire : Maroc vs Portugal — Grand Stade Hassan II.",
+      "time": "2026-12-17T20:48:05.257Z",
+      "read": false
+    },
+    {
+      "id": "N1",
+      "text": "Navettes spéciales activées pour Maroc vs Portugal (samedi 20:00).",
+      "time": "2026-12-17T20:08:25.056Z",
+      "read": false
+    },
+    {
+      "id": "N2",
+      "text": "Bienvenue ! 6 agents sont synchronisés pour votre séjour.",
+      "time": "2026-12-17T20:08:25.077Z",
+      "read": false
+    }
+  ],
+  "incidents": [],
+  "agentStats": {
+    "orchestrateur": {
+      "calls": 11,
+      "totalMs": 35320,
+      "actions": 0,
+      "last": "2026-12-18T11:47:39.744Z"
+    },
+    "matchs": {
+      "calls": 3,
+      "totalMs": 4689,
+      "actions": 2,
+      "last": "2026-12-18T11:31:50.731Z"
+    },
+    "tourisme": {
+      "calls": 3,
+      "totalMs": 9742,
+      "actions": 1,
+      "last": "2026-12-18T11:31:53.279Z"
+    },
+    "mobilite": {
+      "calls": 5,
+      "totalMs": 8888,
+      "actions": 1,
+      "last": "2026-12-18T11:31:51.531Z"
+    },
+    "hebergement": {
+      "calls": 2,
+      "totalMs": 21867,
+      "actions": 1,
+      "last": "2026-12-18T11:31:53.624Z"
+    }
+  },
+  "logs": [
+    {
+      "id": "LMXSXBU5CT37",
+      "at": "2026-12-18T11:47:39.744Z",
+      "agentId": "orchestrateur",
+      "agent": "Agent Orchestrateur",
+      "message": "Bonjour ! Bienvenue sur l'assistant touristique de la Coupe du Monde 2030. Comment puis-je vous aider à préparer votre voyage ?",
+      "sessionId": "ug5lp0bi"
+    },
+    {
+      "id": "LMXSXBU5C53X",
+      "at": "2026-12-18T11:47:39.744Z",
+      "agentId": "orchestrateur",
+      "agent": "Agent Orchestrateur",
+      "message": "Scénario : « bonjour » → délégation à 0 agent(s) : .",
+      "sessionId": "ug5lp0bi"
+    },
+    {
+      "id": "LMXSXAYGAEFG",
+      "at": "2026-12-18T11:46:58.666Z",
+      "agentId": "orchestrateur",
+      "agent": "Agent Orchestrateur",
+      "message": "Bonjour ! Je suis ravi de vous aider pour votre voyage de la Coupe du Monde 2030. Que puis-je faire pour vous aujourd'hui ?",
+      "sessionId": "ug5lp0bi"
+    },
+    {
+      "id": "LMXSXAYGA27T",
+      "at": "2026-12-18T11:46:58.666Z",
+      "agentId": "orchestrateur",
+      "agent": "Agent Orchestrateur",
+      "message": "Scénario : « salut » → délégation à 0 agent(s) : .",
+      "sessionId": "ug5lp0bi"
+    },
+    {
+      "id": "LMXSWZL48SHK",
+      "at": "2026-12-18T11:38:08.168Z",
+      "agentId": "orchestrateur",
+      "agent": "Agent Orchestrateur",
+      "message": "¡Hola! Bienvenido al asistente turístico de la Copa del Mundo 2030. Estoy aquí para ayudarte a planificar tu viaje por Marruecos, España y Portugal. ¿En qué puedo ayudarte hoy?",
+      "sessionId": "ug5lp0bi"
+    },
+    {
+      "id": "LMXSWZL472WC",
+      "at": "2026-12-18T11:38:08.167Z",
+      "agentId": "orchestrateur",
+      "agent": "Agent Orchestrateur",
+      "message": "Scénario : « hola » → délégation à 0 agent(s) : .",
+      "sessionId": "ug5lp0bi"
+    },
+    {
+      "id": "LMXSWZEYKN0X",
+      "at": "2026-12-18T11:38:00.188Z",
+      "agentId": "orchestrateur",
+      "agent": "Agent Orchestrateur",
+      "message": "Bonjour ! Bienvenue sur l'assistant touristique de la Coupe du Monde 2030. Je suis ravi de vous aider à préparer votre séjour au Maroc, en Espagne et au Portugal. Que puis-je faire pour vous aujourd'hui ?",
+      "sessionId": "ug5lp0bi"
+    },
+    {
+      "id": "LMXSWZEYJ4JM",
+      "at": "2026-12-18T11:38:00.187Z",
+      "agentId": "orchestrateur",
+      "agent": "Agent Orchestrateur",
+      "message": "Scénario : « salut » → délégation à 0 agent(s) : .",
+      "sessionId": "ug5lp0bi"
+    },
+    {
+      "id": "LMXSWRKL2XRX",
+      "at": "2026-12-18T11:31:54.230Z",
+      "agentId": "orchestrateur",
+      "agent": "Agent Orchestrateur",
+      "message": "Synthèse : Les agents ont réservé votre match Maroc-Portugal à Casablanca, organisé une excursion écotouristique dans l'Atlas avec transport en bus et planifié votre séjour au Riad Médina. La prochaine étape conseillée est de valider l'ensemble du panier et de procéder au paiement global de votre voyage.",
+      "sessionId": "ug5lp0bi"
+    },
+    {
+      "id": "LMXSWRK48JZK",
+      "at": "2026-12-18T11:31:53.624Z",
+      "agentId": "hebergement",
+      "agent": "Agent Hébergement",
+      "message": "Pour votre week-end, je vous propose de séjourner au Riad Médina Casablanca, idéalement situé dans la ville. Cet établissement noté 4,6 propose des chambres au tarif de 110 euros par nuit.",
+      "sessionId": "ug5lp0bi"
+    },
+    {
+      "id": "LMXSWRJUNU4R",
+      "at": "2026-12-18T11:31:53.279Z",
+      "agentId": "tourisme",
+      "agent": "Agent Tourisme & Terroir",
+      "message": "J'ai bien ajouté l'excursion Vallée de l'Ourika & Haut Atlas (ref P1) au prix de 35 € à votre itinéraire. Cette randonnée écotouristique vous permettra de découvrir les cascades de Setti Fatma et de partager un déjeuner chez l'habitant.",
+      "sessionId": "ug5lp0bi"
+    },
+    {
+      "id": "LMXSWRII3JV7",
+      "at": "2026-12-18T11:31:51.531Z",
+      "agentId": "mobilite",
+      "agent": "Agent Mobilité",
+      "message": "Pour votre excursion vers l'Atlas, je vous propose de prendre le Bus Régional ligne 7 d'ALSA Maroc reliant Marrakech à Imlil. Le départ est prévu à 10h00 pour une durée de 1h30, au tarif de 6 euros (référence T4).",
+      "sessionId": "ug5lp0bi"
+    },
+    {
+      "id": "LMXSWRHVVOQ2",
+      "at": "2026-12-18T11:31:50.731Z",
+      "agentId": "matchs",
+      "agent": "Agent Matchs",
+      "message": "J'ai planifié votre week-end avec le match Maroc vs Portugal au Grand Stade Hassan II à Casablanca le 15 juin 2030. Votre billet a bien été réservé sous la référence BMXS1HMDY8U9 pour un montant de 120 euros.",
+      "sessionId": "ug5lp0bi"
+    },
+    {
+      "id": "LMXSWRH7W9KW",
+      "at": "2026-12-18T11:31:49.868Z",
+      "agentId": "orchestrateur",
+      "agent": "Agent Orchestrateur",
+      "message": "Scénario : « Planifie mon week-end match + Atlas » → délégation à 4 agent(s) : Matchs, Tourisme & Terroir, Mobilité, Hébergement • 2 action(s) planifiée(s).",
+      "sessionId": "ug5lp0bi"
+    },
+    {
+      "id": "LMXSI3FK3KKO",
+      "at": "2026-12-18T04:41:13.347Z",
+      "agentId": "orchestrateur",
+      "agent": "Agent Orchestrateur",
+      "message": "Bonjour ! Bienvenue pour la Coupe du Monde 2030. Que puis-je faire pour vous aujourd'hui ?",
+      "sessionId": "ur6px800"
+    },
+    {
+      "id": "LMXSI3FK2DDQ",
+      "at": "2026-12-18T04:41:13.346Z",
+      "agentId": "orchestrateur",
+      "agent": "Agent Orchestrateur",
+      "message": "Scénario : « salut » → délégation à 0 agent(s) : .",
+      "sessionId": "ur6px800"
+    },
+    {
+      "id": "LMXSHD41LUAZ",
+      "at": "2026-12-18T04:20:45.369Z",
+      "agentId": "orchestrateur",
+      "agent": "Agent Orchestrateur",
+      "message": "Bonjour ! Je suis ravi de vous aider pour la Coupe du Monde 2030 (Maroc, Espagne, Portugal). Comment puis-je vous assister aujourd'hui (matchs, transports, hébergements, tourisme ou urgence) ?",
+      "sessionId": "ur6px800"
+    },
+    {
+      "id": "LMXSHD41L14Y",
+      "at": "2026-12-18T04:20:45.369Z",
+      "agentId": "orchestrateur",
+      "agent": "Agent Orchestrateur",
+      "message": "Scénario : « salut » → délégation à 0 agent(s) : .",
+      "sessionId": "ur6px800"
+    },
+    {
+      "id": "LMXS1IF4QBEN",
+      "at": "2026-12-17T20:56:59.162Z",
+      "agentId": "orchestrateur",
+      "agent": "Agent Orchestrateur",
+      "message": "Synthèse : Les agents ont réservé vos billets de train Al Boraq et Al Atlas, votre place pour le match Maroc-Portugal au Grand Stade Hassan II ainsi que votre séjour à l'éco-lodge d'Imlil. La prochaine étape conseillée est de valider ou non l'option d'hébergement au Riad Médina à Casablanca selon vos préférences de voyage.",
+      "sessionId": "ur6px800"
+    },
+    {
+      "id": "LMXS1I0E0WAO",
+      "at": "2026-12-17T20:56:40.056Z",
+      "agentId": "hebergement",
+      "agent": "Agent Hébergement",
+      "message": "Votre réservation pour l'Éco-Lodge de l'Atlas à Imlil est confirmée avec la référence BMXS1HME1EXC pour un montant de 85 €. En option à Casablanca, je vous propose le Riad Médina Casablanca noté 4.6 à 110 € la nuit.",
+      "sessionId": "ur6px800"
+    },
+    {
+      "id": "LMXS1HOSOA9U",
+      "at": "2026-12-17T20:56:25.032Z",
+      "agentId": "matchs",
+      "agent": "Agent Matchs",
+      "message": "Votre billet pour le match Maroc vs Portugal au Grand Stade Hassan II a bien été réservé sous la référence BMXS1HMDY8U9 pour un montant de 120 €. Pour optimiser votre trajet, prenez le TGV Al Boraq vers Casablanca pour assister à la rencontre le 15 juin 2030, puis empruntez le train Al Atlas en direction de Marrakech pour rejoindre votre éco-lodge à Imlil.",
+      "sessionId": "ur6px800"
+    },
+    {
+      "id": "LMXS1HND6MLI",
+      "at": "2026-12-17T20:56:23.178Z",
+      "agentId": "mobilite",
+      "agent": "Agent Mobilité",
+      "message": "Votre voyageur est pris en charge avec succès : la réservation TGV Al Boraq (ref: BMXS1HMDV9J7) est confirmée à 35 EUR et la liaison Train Al Atlas (ref: BMXS1HME0MDP) de Casablanca à Marrakech est validée pour 15 EUR. L'itinéraire vers le Grand Stade Hassan II puis vers l'Éco-Lodge de l'Atlas à Imlil est ainsi parfaitement optimisé.",
+      "sessionId": "ur6px800"
+    },
+    {
+      "id": "LMXS1HMDVHVK",
+      "at": "2026-12-17T20:56:21.907Z",
+      "agentId": "orchestrateur",
+      "agent": "Agent Orchestrateur",
+      "message": "Scénario : « Optimise mon itinéraire : TGV Al Boraq → Casablanca, Maroc vs Portugal — Grand Stade Hassan II, Train Al Atlas → Marrakech, Éco-Lodge de l'Atlas • Imlil, Maroc vs Portugal — Grand Stade Hassan II » → délégation à 3 agent(s) : Mobilité, Matchs, Hébergement • 4 action(s) planifiée(s).",
+      "sessionId": "ur6px800"
+    },
+    {
+      "id": "LMXS13A641CL",
+      "at": "2026-12-17T20:45:12.892Z",
+      "agentId": "orchestrateur",
+      "agent": "Agent Orchestrateur",
+      "message": "Synthèse : Les agents se sont présentés pour proposer leurs services en matière de transport et de tourisme durable pour le Mundial 2030. La prochaine étape conseillée est d'indiquer votre destination et vos préférences pour que l'orchestrateur puisse lancer l'organisation complète de votre voyage.",
+      "sessionId": "ur6px800"
+    },
+    {
+      "id": "LMXS139C1BN3",
+      "at": "2026-12-17T20:45:11.809Z",
+      "agentId": "tourisme",
+      "agent": "Agent Tourisme & Terroir",
+      "message": "Bonjour et bienvenue ! Je suis votre spécialiste Tourisme & Terroir pour le Mundial 2030, prêt à vous faire découvrir nos randonnées écoresponsables, nos coopératives locales et notre artisanat authentique. Dites-moi quelles activités nature ou culturelles vous tentent pour organiser votre séjour !",
+      "sessionId": "ur6px800"
+    },
+    {
+      "id": "LMXS136MGVE4",
+      "at": "2026-12-17T20:45:08.296Z",
+      "agentId": "mobilite",
+      "agent": "Agent Mobilité",
+      "message": "Bonjour, je suis votre Agent Mobilité pour le Mundial 2030. Je peux vous proposer des trajets en TGV Al Boraq, Renfe AVE, navettes, bus ou ferry. Dites-moi où vous souhaitez aller pour que je trouve la meilleure solution.",
+      "sessionId": "ur6px800"
+    },
+    {
+      "id": "LMXS135XVT1N",
+      "at": "2026-12-17T20:45:07.411Z",
+      "agentId": "orchestrateur",
+      "agent": "Agent Orchestrateur",
+      "message": "Scénario : « salut » → délégation à 2 agent(s) : Mobilité, Tourisme & Terroir.",
+      "sessionId": "ur6px800"
+    },
+    {
+      "id": "LMXRZTE0J2W7",
+      "at": "2026-12-17T20:09:31.699Z",
+      "agentId": "orchestrateur",
+      "agent": "Agent Orchestrateur",
+      "message": "Synthèse : Vos agents ont coordonné votre trajet vers Madrid. Demandez-moi de réserver, d’ajouter une étape ou d’annuler.",
+      "sessionId": "ur6px800"
+    },
+    {
+      "id": "LMXRZTDV46PD",
+      "at": "2026-12-17T20:09:31.504Z",
+      "agentId": "mobilite",
+      "agent": "Agent Mobilité",
+      "message": "Renfe AVE Algeciras → Madrid, départ 14h20 (5h20, 65 €) • Navette Bernabéu Madrid Atocha → Santiago Bernabéu, départ 19h30 (25 min, gratuit).",
+      "sessionId": "ur6px800"
+    },
+    {
+      "id": "LMXRZTDLIN8Z",
+      "at": "2026-12-17T20:09:31.158Z",
+      "agentId": "orchestrateur",
+      "agent": "Agent Orchestrateur",
+      "message": "Scénario : « Comment aller à Madrid en train ? » → délégation à 1 agent(s) : Mobilité.",
+      "sessionId": "ur6px800"
+    },
+    {
+      "id": "LMXRZT2OKZZR",
+      "at": "2026-12-17T20:09:17.012Z",
+      "agentId": "orchestrateur",
+      "agent": "Agent Orchestrateur",
+      "message": "Synthèse : Vos agents ont coordonné votre trajet. Demandez-moi de réserver, d’ajouter une étape ou d’annuler.",
+      "sessionId": "ur6px800"
+    },
+    {
+      "id": "LMXRZT267QA7",
+      "at": "2026-12-17T20:09:16.351Z",
+      "agentId": "mobilite",
+      "agent": "Agent Mobilité",
+      "message": "TGV Al Boraq Tanger → Casablanca, départ 08h30 (2h10, 35 €) • Train Al Atlas Casablanca → Marrakech, départ 09h00 (2h40, 15 €).",
+      "sessionId": "ur6px800"
+    },
+    {
+      "id": "LMXRZT00MFK6",
+      "at": "2026-12-17T20:09:13.558Z",
+      "agentId": "tourisme",
+      "agent": "Agent Tourisme & Terroir",
+      "message": "Vallée de l'Ourika & Haut Atlas (Écotourisme, ★ 4.9, 35 €) : Randonnée guidée vers les cascades de Setti Fatma, déjeuner chez l’habitant. • Aït Benhaddou & Ounila (Patrimoine UNESCO, ★ 4.8, 45 €) : Ksar classé UNESCO et vallée de l’Ounila, excursion à la journée.",
+      "sessionId": "ur6px800"
+    },
+    {
+      "id": "LMXRZSZ27DPW",
+      "at": "2026-12-17T20:09:12.319Z",
+      "agentId": "matchs",
+      "agent": "Agent Matchs",
+      "message": "Maroc vs Portugal — Grand Stade Hassan II, Samedi 20:00 (94% de capacité, 3120 places, 120 €) • Espagne vs Brésil — Santiago Bernabéu, Dimanche 21:00 (88% de capacité, 6400 places, 150 €). Dites « réserve 2 billets pour Maroc vs Portugal » pour acheter.",
+      "sessionId": "ur6px800"
+    },
+    {
+      "id": "LMXRZSYI4ZUW",
+      "at": "2026-12-17T20:09:11.596Z",
+      "agentId": "orchestrateur",
+      "agent": "Agent Orchestrateur",
+      "message": "Scénario : « Salut » → délégation à 3 agent(s) : Matchs, Mobilité, Tourisme & Terroir.",
+      "sessionId": "ur6px800"
+    }
+  ],
+  "chats": {
+    "ur6px800": [
+      {
+        "role": "user",
+        "content": "Salut"
+      },
+      {
+        "role": "assistant",
+        "content": "Vos agents ont coordonné votre trajet. Demandez-moi de réserver, d’ajouter une étape ou d’annuler."
+      },
+      {
+        "role": "user",
+        "content": "Comment aller à Madrid en train ?"
+      },
+      {
+        "role": "assistant",
+        "content": "Vos agents ont coordonné votre trajet vers Madrid. Demandez-moi de réserver, d’ajouter une étape ou d’annuler."
+      },
+      {
+        "role": "user",
+        "content": "salut"
+      },
+      {
+        "role": "assistant",
+        "content": "Les agents se sont présentés pour proposer leurs services en matière de transport et de tourisme durable pour le Mundial 2030. La prochaine étape conseillée est d'indiquer votre destination et vos préférences pour que l'orchestrateur puisse lancer l'organisation complète de votre voyage."
+      },
+      {
+        "role": "user",
+        "content": "Optimise mon itinéraire : TGV Al Boraq → Casablanca, Maroc vs Portugal — Grand Stade Hassan II, Train Al Atlas → Marrakech, Éco-Lodge de l'Atlas • Imlil, Maroc vs Portugal — Grand Stade Hassan II"
+      },
+      {
+        "role": "assistant",
+        "content": "Les agents ont réservé vos billets de train Al Boraq et Al Atlas, votre place pour le match Maroc-Portugal au Grand Stade Hassan II ainsi que votre séjour à l'éco-lodge d'Imlil. La prochaine étape conseillée est de valider ou non l'option d'hébergement au Riad Médina à Casablanca selon vos préférences de voyage."
+      },
+      {
+        "role": "user",
+        "content": "salut"
+      },
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je suis ravi de vous aider pour la Coupe du Monde 2030 (Maroc, Espagne, Portugal). Comment puis-je vous assister aujourd'hui (matchs, transports, hébergements, tourisme ou urgence) ?"
+      },
+      {
+        "role": "user",
+        "content": "salut"
+      },
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Bienvenue pour la Coupe du Monde 2030. Que puis-je faire pour vous aujourd'hui ?"
+      }
+    ],
+    "ug5lp0bi": [
+      {
+        "role": "user",
+        "content": "Planifie mon week-end match + Atlas"
+      },
+      {
+        "role": "assistant",
+        "content": "Les agents ont réservé votre match Maroc-Portugal à Casablanca, organisé une excursion écotouristique dans l'Atlas avec transport en bus et planifié votre séjour au Riad Médina. La prochaine étape conseillée est de valider l'ensemble du panier et de procéder au paiement global de votre voyage."
+      },
+      {
+        "role": "user",
+        "content": "salut"
+      },
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Bienvenue sur l'assistant touristique de la Coupe du Monde 2030. Je suis ravi de vous aider à préparer votre séjour au Maroc, en Espagne et au Portugal. Que puis-je faire pour vous aujourd'hui ?"
+      },
+      {
+        "role": "user",
+        "content": "hola"
+      },
+      {
+        "role": "assistant",
+        "content": "¡Hola! Bienvenido al asistente turístico de la Copa del Mundo 2030. Estoy aquí para ayudarte a planificar tu viaje por Marruecos, España y Portugal. ¿En qué puedo ayudarte hoy?"
+      },
+      {
+        "role": "user",
+        "content": "salut"
+      },
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je suis ravi de vous aider pour votre voyage de la Coupe du Monde 2030. Que puis-je faire pour vous aujourd'hui ?"
+      },
+      {
+        "role": "user",
+        "content": "bonjour"
+      },
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Bienvenue sur l'assistant touristique de la Coupe du Monde 2030. Comment puis-je vous aider à préparer votre voyage ?"
+      }
+    ]
+  }
+}
