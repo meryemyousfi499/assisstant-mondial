@@ -125,7 +125,7 @@ Catalogue (utilise UNIQUEMENT ces identifiants) :
 ${catalogBrief()}
 RÈGLE ESSENTIELLE : mobilise le MINIMUM d'agents, uniquement ceux dont le domaine est directement concerné par la demande (le plus souvent un seul). Salutation, remerciement, bavardage, question sur toi ou hors sujet → "agents": [] et "reply" = ta réponse courte et chaleureuse (dans la langue de l'utilisateur) qui propose ton aide.
 Produis un plan JSON : {"reply":"...(seulement si agents est vide)","agents":[...ids d'agents utiles...],"params":{"city":string|null,"to":string|null,"persons":number,"nights":number},
-"actions":[ {"type":"book","refId":"M1","persons":2,"nights":1} | {"type":"itinerary_add","refId":"P1"} | {"type":"cancel","bookingId":"B..."} | {"type":"sos","category":"perte|vol|sante|accident|assistance","description":"...","location":"..."} ]}
+"actions":[ {"type":"official_ticketing"} | {"type":"book","refId":"T1|P1|S1","persons":2,"nights":1} | {"type":"itinerary_add","refId":"P1"} | {"type":"cancel","bookingId":"B..."} | {"type":"sos","category":"perte|vol|sante|accident|assistance","description":"...","location":"..."} ]}
 Règles : pour les matchs, ne crée jamais d'action "book" ; renvoie vers https://www.fifa.com/fr/tickets via l'action "official_ticketing". N'ajoute une action "book" que pour transports, excursions et hébergements de test si l'utilisateur demande explicitement de réserver/acheter ; "itinerary_add" s'il demande d'ajouter/planifier ; "sos" pour toute urgence ; "cancel" pour une annulation. Sinon actions = [].`;
   const out = await llm.complete({ system, messages: [...history.slice(-6), { role: 'user', content: text }], json: true, maxTokens: 500 });
   const plan = llm.parseJSON(out);
