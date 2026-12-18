@@ -4,10 +4,14 @@
   "description": "Assistant touristique multi-agents — Coupe du Monde 2030 (Maroc • Espagne • Portugal) & tourisme régional",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "check": "node --check server.js && node --check server/db.js && node --check server/tools.js && node --check server/agents.js"
   },
   "engines": {
     "node": ">=18"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "better-sqlite3": "^11.8.1"
+  }
 }
