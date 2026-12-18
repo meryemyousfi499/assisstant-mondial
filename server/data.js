@@ -1,6 +1,5 @@
 // Catalogue de référence (seed). Les données vivantes (réservations, itinéraire…) sont dans data/db.json
 module.exports = {
-  user: { name: 'Thomas M.', first: 'Thomas', role: 'Voyageur', city: 'Casablanca', lang: 'fr' },
   cities: [
     { key: 'casablanca', name: 'Casablanca', country: 'Maroc', lat: 33.573, lng: -7.589 },
     { key: 'marrakech', name: 'Marrakech', country: 'Maroc', lat: 31.629, lng: -7.981 },
@@ -52,10 +51,10 @@ module.exports = {
     { id: 'F2', name: 'Fan Zone Jemaa el-Fna', city: 'Marrakech', desc: 'Animations & gastronomie', lat: 31.626, lng: -7.989 },
     { id: 'F3', name: 'Fan Zone Plaza de Colón', city: 'Madrid', desc: 'Concerts avant-match', lat: 40.425, lng: -3.69 },
     { id: 'F4', name: 'Fan Zone Praça do Comércio', city: 'Lisbonne', desc: 'Vue sur le Tage', lat: 38.708, lng: -9.136 }
-  ],
+  ]
+  ,
   emergency: [
     { label: 'Police (Maroc)', number: '19' }, { label: 'Gendarmerie Royale', number: '177' }, { label: 'SAMU / Ambulance (Maroc)', number: '141' },
     { label: 'Urgences Espagne', number: '112' }, { label: 'Urgences Portugal', number: '112' }, { label: 'Assistance Mundial 2030', number: '+212522002030' }
   ],
-  baseBookings: 2386
 };
