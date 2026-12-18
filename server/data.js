@@ -1,4 +1,4 @@
-// Catalogue de référence (seed). Les données vivantes (réservations, itinéraire…) sont dans data/db.json
+// Catalogue éditorial de découverte. Les horaires, tarifs et disponibilités ne constituent pas un inventaire fournisseur en temps réel.
 module.exports = {
   cities: [
     { key: 'casablanca', name: 'Casablanca', country: 'Maroc', lat: 33.573, lng: -7.589 },
