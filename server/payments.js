@@ -36,7 +36,7 @@ function normalize(card, { checkDetails = true } = {}) {
 }
 
 function savedMethod() {
-  const u = store.db.user;
+  const u = store.user();
   if (!u.paymentMethod || !TEST_CARDS[u.paymentMethod.testNumber]) u.paymentMethod = { brand: 'Visa', last4: '4242', testNumber: '4242424242424242' };
   return u.paymentMethod;
 }
@@ -44,9 +44,9 @@ const publicMethod = m => ({ brand: m.brand, last4: m.last4 });
 
 function setSavedMethod(card) {
   const c = normalize(card, { checkDetails: false });
-  store.db.user.paymentMethod = { brand: c.brand, last4: c.last4, testNumber: c.number };
+  store.user().paymentMethod = { brand: c.brand, last4: c.last4, testNumber: c.number };
   store.emit('user');
-  return publicMethod(store.db.user.paymentMethod);
+  return publicMethod(store.user().paymentMethod);
 }
 
 /** Débite `amount` € (carte saisie, sinon carte enregistrée). Retourne le paiement ou lève une erreur. */
@@ -56,7 +56,7 @@ function charge({ amount, card, description = '' }) {
   let c;
   if (card && card.number) c = normalize(card);
   else { const m = savedMethod(); c = { ...TEST_CARDS[m.testNumber], last4: m.last4 }; }
-  const p = { id: uid('PAY'), provider: PROVIDER.id, amount, currency: PROVIDER.currency, description, brand: c.brand, last4: c.last4, createdAt: now(), status: 'payé' };
+  const p = { id: uid('PAY'), provider: PROVIDER.id, amount, currency: PROVIDER.currency, description, brand: c.brand, last4: c.last4, createdAt: now(), status: 'payé', owner: store.owner() };
   const list = (store.db.payments ||= []);
   if (c.result !== 'ok') {
     p.status = 'refusé'; p.error = c.msg;
@@ -69,7 +69,7 @@ function charge({ amount, card, description = '' }) {
 
 /** Rembourse un paiement (annulation d'une réservation). */
 function refund(paymentId) {
-  const p = (store.db.payments || []).find(x => x.id === paymentId);
+  const p = (store.db.payments || []).find(x => x.id === paymentId && store.owned(x));
   if (!p || p.status !== 'payé') return null;
   p.status = 'remboursé'; p.refundedAt = now();
   store.save();

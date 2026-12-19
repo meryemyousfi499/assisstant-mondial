@@ -61,7 +61,7 @@ function createBooking({ refId, persons = 1, date, nights = 1, by = 'Voyageur', 
     id: uid('B'), kind, refId, label: LABEL[kind], title: titleOf(kind, item),
     date: date || item.date || new Date(Date.now() + 86400000).toISOString().slice(0, 10),
     time: item.time || item.depart || null, persons, nights,
-    total, status: 'confirmée', createdAt: now(), by
+    total, status: 'confirmée', createdAt: now(), by, owner: store.owner()
   };
   // Modèle économique « commissions » : la commission est prélevée sur le partenaire, pas sur le voyageur
   b.commission = Math.round(total * COMMISSION_RATE * 100) / 100;
@@ -74,7 +74,7 @@ function createBooking({ refId, persons = 1, date, nights = 1, by = 'Voyageur', 
   return b;
 }
 function cancelBooking(id) {
-  const db = store.db, i = db.bookings.findIndex(b => b.id === id);
+  const db = store.db, i = db.bookings.findIndex(b => b.id === id && store.owned(b));
   if (i < 0) throw new Error('Réservation introuvable');
   const [b] = db.bookings.splice(i, 1);
   const f = findItem(b.refId);
@@ -94,7 +94,7 @@ function addItinerary({ refId, when, title, sub }) {
     id: uid('I'), refType: f?.kind || 'libre', refId: refId || null,
     when: when || (f?.item.day ? `${f.item.day.slice(0, 3)} ${f.item.time.replace(':', 'h')}` : f?.item.depart ? `Départ ${f.item.depart}` : 'À planifier'),
     title: title || (f ? titleOf(f.kind, f.item) : 'Étape'),
-    sub: sub || (f ? subOf(f.kind, f.item) : '')
+    sub: sub || (f ? subOf(f.kind, f.item) : ''), owner: store.owner()
   };
   store.db.itinerary.push(step);
   emit('itinerary');
@@ -102,32 +102,82 @@ function addItinerary({ refId, when, title, sub }) {
   return step;
 }
 function removeItinerary(id) {
-  const db = store.db; db.itinerary = db.itinerary.filter(s => s.id !== id);
+  const db = store.db; db.itinerary = db.itinerary.filter(s => !(s.id === id && store.owned(s)));
   emit('itinerary');
   return { ok: true };
 }
 function moveItinerary(id, dir) {
-  const a = store.db.itinerary, i = a.findIndex(s => s.id === id), j = i + (dir === 'up' ? -1 : 1);
+  const g = store.db.itinerary, a = store.mine('itinerary'), i = a.findIndex(s => s.id === id), j = i + (dir === 'up' ? -1 : 1);
   if (i < 0 || j < 0 || j >= a.length) return a;
-  [a[i], a[j]] = [a[j], a[i]];
+  const gi = g.indexOf(a[i]), gj = g.indexOf(a[j]);
+  [g[gi], g[gj]] = [g[gj], g[gi]];
   emit('itinerary');
-  return a;
+  return store.mine('itinerary');
 }
+/* ---------- Exports : agenda (.ics) et PDF ---------- */
+const icsEsc = t => String(t ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+function icsFold(line) { // lignes de 75 octets max (RFC 5545)
+  const out = []; let cur = '';
+  for (const ch of line) { if (Buffer.byteLength(cur + ch) > 73) { out.push(cur); cur = ' ' + ch; } else cur += ch; }
+  out.push(cur); return out.join('\r\n');
+}
+const hhmm = t => { const m = String(t || '').match(/(\d{1,2})\s*[h:]\s*(\d{2})?/i); return m ? m[1].padStart(2, '0') + (m[2] || '00') : '0900'; };
+const addMin = (d, hm, min) => { const t = new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8), +hm.slice(0, 2), +hm.slice(2, 4) + min)); const p = n => String(n).padStart(2, '0'); return `${t.getUTCFullYear()}${p(t.getUTCMonth() + 1)}${p(t.getUTCDate())}T${p(t.getUTCHours())}${p(t.getUTCMinutes())}00`; };
+function vevent({ uid, date, time, durMin = 60, summary, desc, location, remindMin = 120 }) {
+  const d = date.replace(/-/g, ''), hm = hhmm(time);
+  const L = ['BEGIN:VEVENT', `UID:${uid}@mundial2030`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
+    `DTSTART:${d}T${hm}00`, `DTEND:${addMin(d, hm, durMin)}`, `SUMMARY:${icsEsc(summary)}`, `DESCRIPTION:${icsEsc(desc)}`];
+  if (location) L.push(`LOCATION:${icsEsc(location)}`);
+  // Rappel avant le départ
+  L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc('Rappel : ' + summary)}`, `TRIGGER:-PT${remindMin}M`, 'END:VALARM', 'END:VEVENT');
+  return L;
+}
+const DUR = { transport: 120, match: 150, stay: 60, place: 180, fanzone: 120, libre: 60 };
+function bookingEvent(b) {
+  const f = findItem(b.refId), it = f?.item || {};
+  return vevent({ uid: b.id, date: b.date, time: b.time, durMin: DUR[b.kind] || 60, summary: b.title, location: it.city || it.from || '',
+    desc: `Réf. ${b.id} • ${b.persons} pers.${b.total ? ' • ' + b.total + ' €' : ''}${b.seat ? ' • ' + b.seat : ''}`, remindMin: b.kind === 'transport' ? 120 : 180 });
+}
+function wrapICS(events) { return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mundial2030//Terroir//FR', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Mundial 2030 & Terroir', ...events.flat(), 'END:VCALENDAR'].map(icsFold).join('\r\n') + '\r\n'; }
+/** Agenda complet : réservations (dates réelles) + étapes d'itinéraire non déjà réservées */
 function itineraryICS() {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mundial2030//Terroir//FR'];
-  store.db.itinerary.forEach((s, i) => {
-    const f = s.refId && findItem(s.refId);
-    const d = (f?.item.date || '2030-06-15').replace(/-/g, '');
-    const t = (f?.item.time || f?.item.depart || '09:00').replace('h', ':').replace(':', '').padEnd(4, '0').slice(0, 4);
-    lines.push('BEGIN:VEVENT', `UID:${s.id}@mundial2030`, `DTSTART:${d}T${t}00`, `SUMMARY:${s.title.replace(/[,;]/g, ' ')}`, `DESCRIPTION:${(s.sub || '').replace(/[,;]/g, ' ')}`, 'END:VEVENT');
+  const bks = store.mine('bookings'), booked = new Set(bks.map(b => b.refId));
+  const ev = bks.map(bookingEvent);
+  for (const s of store.mine('itinerary')) {
+    if (s.refId && booked.has(s.refId)) continue;
+    const f = s.refId && findItem(s.refId), it = f?.item || {};
+    ev.push(vevent({ uid: s.id, date: it.date || '2030-06-15', time: it.time || it.depart || s.when, durMin: DUR[f?.kind || 'libre'], summary: s.title, desc: s.sub, location: it.city || it.from || '' }));
+  }
+  return wrapICS(ev);
+}
+function bookingICS(id) {
+  const b = store.mine('bookings').find(x => x.id === id);
+  if (!b) throw Object.assign(new Error('Réservation introuvable'), { code: 404 });
+  return wrapICS([bookingEvent(b)]);
+}
+function itineraryPDF() {
+  const { Pdf } = require('./pdf'), u = store.user(), d = new Pdf('Mon itinéraire — Mundial 2030 & Terroir');
+  const steps = store.mine('itinerary'), bks = store.mine('bookings');
+  d.banner('Mon itinéraire', `Mundial 2030 & Terroir • ${u.name}${u.email ? ' • ' + u.email : ''} • édité le ${new Date().toLocaleDateString('fr-FR')}`);
+  d.h2(`Étapes du voyage (${steps.length})`);
+  if (!steps.length) d.text('Aucune étape pour le moment.');
+  steps.forEach((s, i) => { d.text(`${i + 1}. ${s.when} — ${s.title}`, { bold: true, gapAfter: 0 }); if (s.sub) d.text(s.sub, { indent: 14, color: '0.42 0.40 0.36', size: 9.5 }); d.gap(3); });
+  d.h2(`Réservations (${bks.length})`);
+  if (!bks.length) d.text('Aucune réservation.');
+  bks.forEach(b => {
+    d.text(`${b.title}`, { bold: true, gapAfter: 0 });
+    d.text(`Réf. ${b.id} • ${b.date}${b.time ? ' ' + b.time : ''} • ${b.persons} pers. • ${b.total ? b.total + ' €' : 'gratuit'}${b.payment ? ' • payé ' + b.payment.brand + ' •••• ' + b.payment.last4 : ''}${b.seat ? ' • ' + b.seat : ''}`, { indent: 14, size: 9.5, color: '0.42 0.40 0.36' });
+    d.gap(3);
   });
-  lines.push('END:VCALENDAR');
-  return lines.join('\r\n');
+  d.text('Billets de match : vendus uniquement par la FIFA — ' + catalog.fifaTickets.url, { size: 9.5, color: '0.42 0.40 0.36' });
+  d.h2('Numéros utiles');
+  catalog.emergency.forEach(e => d.text(`${e.label} : ${e.number}`, { gapAfter: 1 }));
+  return d.build('Généré par Yalla — vérifiez les horaires et conditions auprès des opérateurs.');
 }
 
 /* ---------- Urgence ---------- */
 function createIncident({ category = 'assistance', description = '', location = '', lat, lng }) {
-  const inc = { id: uid('SOS'), category, description: String(description).slice(0, 500), location, lat, lng, status: 'pris en charge', createdAt: now(),
+  const inc = { id: uid('SOS'), category, description: String(description).slice(0, 500), location, lat, lng, status: 'pris en charge', createdAt: now(), owner: store.owner(),
     advice: adviceFor(category) };
   store.db.incidents.unshift(inc);
   emit('incidents', { incident: inc });
@@ -163,7 +213,7 @@ async function weather(cityName = 'Casablanca') {
 
 /* ---------- Statistiques (calculées sur les vraies données) ---------- */
 function stats() {
-  const db = store.db;
+  const db = { ...store.db, bookings: store.mine('bookings') };
   const byKind = k => db.bookings.filter(b => b.kind === k).length;
   const ecoIds = new Set([...catalog.places, ...catalog.stays].filter(x => x.eco).map(x => x.id));
   const eco = db.bookings.filter(b => ecoIds.has(b.refId)).length;
@@ -183,4 +233,4 @@ function stats() {
   };
 }
 
-module.exports = { norm, findItem, titleOf, subOf, search, filter, createBooking, cancelBooking, addItinerary, removeItinerary, moveItinerary, itineraryICS, createIncident, weather, stats };
+module.exports = { norm, findItem, titleOf, subOf, search, filter, createBooking, cancelBooking, addItinerary, removeItinerary, moveItinerary, itineraryICS, bookingICS, itineraryPDF, createIncident, weather, stats };

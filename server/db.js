@@ -2,11 +2,19 @@
 const fs = require('fs');
 const path = require('path');
 const { EventEmitter } = require('events');
+const { AsyncLocalStorage } = require('async_hooks');
 const catalog = require('./data');
 
 const FILE = path.join(__dirname, '..', 'data', 'db.json');
 const bus = new EventEmitter();
 bus.setMaxListeners(100);
+
+// Contexte de la requête en cours : à qui appartiennent les données (compte connecté, sinon « guest » = démo)
+const als = new AsyncLocalStorage();
+const owner = () => als.getStore()?.owner || 'guest';
+const user = () => als.getStore()?.account?.profile || db.user;
+const owned = x => (x.owner || 'guest') === owner();
+const mine = name => (db[name] || []).filter(owned);
 
 const uid = p => p + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase();
 const now = () => new Date().toISOString();
@@ -23,7 +31,7 @@ function seed() {
     ],
     notifications: [
       { id: 'N1', text: 'Navettes spéciales activées pour Maroc vs Portugal (samedi 20:00).', time: now(), read: false },
-      { id: 'N2', text: 'Bienvenue ! 6 agents sont synchronisés pour votre séjour.', time: now(), read: false }
+      { id: 'N2', text: 'Bienvenue ! Yalla est prête à organiser votre séjour.', time: now(), read: false }
     ],
     incidents: [],
     agentStats: {},
@@ -44,17 +52,23 @@ function save() {
   clearTimeout(timer);
   timer = setTimeout(() => fs.writeFileSync(FILE, JSON.stringify(db, null, 2)), 50);
 }
-function reset() { db = seed(); save(); bus.emit('change', { scope: 'all' }); return db; }
+// Réinitialise uniquement les données de la personne connectée (jamais les comptes des autres)
+function reset() {
+  const me = owner();
+  for (const k of ['bookings', 'itinerary', 'notifications', 'incidents', 'payments']) db[k] = (db[k] || []).filter(x => (x.owner || 'guest') !== me);
+  if (me === 'guest') { const s = seed(); db.itinerary.push(...s.itinerary); db.notifications.push(...s.notifications); }
+  save(); bus.emit('change', { scope: 'all', owner: me }); return { ok: true };
+}
 load();
 
-function emit(scope, payload = {}) { save(); bus.emit('change', { scope, ...payload }); }
+function emit(scope, payload = {}) { save(); bus.emit('change', { scope, owner: owner(), ...payload }); }
 
 function notify(text) {
-  const n = { id: uid('N'), text, time: now(), read: false };
+  const n = { id: uid('N'), text, time: now(), read: false, owner: owner() };
   db.notifications.unshift(n);
-  db.notifications = db.notifications.slice(0, 50);
+  db.notifications = db.notifications.slice(0, 500);
   emit('notifications', { notification: n });
   return n;
 }
 
-module.exports = { get db() { return db; }, catalog, bus, uid, now, save, emit, notify, reset };
+module.exports = { get db() { return db; }, catalog, bus, als, owner, user, owned, mine, uid, now, save, emit, notify, reset };

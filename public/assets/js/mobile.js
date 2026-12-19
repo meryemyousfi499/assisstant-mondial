@@ -39,6 +39,7 @@ function tab(name) {
 /* ---------- Rendu ---------- */
 async function refresh() {
   S = await API.state();
+  if (S.account && S.user.lang && S.user.lang !== I18N.lang) I18N.set(S.user.lang);
   render();
 }
 function render() {
@@ -52,7 +53,7 @@ function render() {
   const m = tix[0] ? find(tix[0].refId).it : S.catalog.matches[0];
   $('#evTitle').textContent = `Prochain événement : ${m.day} ${m.time}`;
   $('#evPlace').textContent = `${m.teams} — ${m.stadium}`;
-  $('#evSub').textContent = tix[0] ? `🎟 ${tix[0].persons} billet(s) • Navettes spéciales activées` : `${m.seatsLeft} places • ${m.price} € — touchez pour réserver`;
+  $('#evSub').textContent = tix[0] ? `🎟 ${tix[0].persons} billet(s) • Navettes spéciales activées` : `${m.seatsLeft} places • ${m.price} € — billetterie officielle FIFA`;
   $('#eventCard').onclick = () => tix[0] ? ticketsSheet() : detail(m.id);
 
   // Échappées régionales
@@ -96,9 +97,9 @@ function renderProfile() {
   const B = S.bookings;
   const rows = [['ticket', T('my_bookings'), `${B.length} réservation(s) • ${B.reduce((s, b) => s + b.total, 0)} €`, 'bookings'], ['bell', T('notifs'), `${S.notifications.filter(n => !n.read).length} non lue(s)`, 'notifs'],
     ['leaf', 'Score éco-responsable', `${S.stats.ecoScore} / 100`, ''], ['shield', 'Assistance 24/7', `${S.incidents.filter(i => i.status !== 'résolu').length} dossier(s) ouvert(s)`, 'sos'],
-    ['user', 'Modifier le profil', `${S.user.name} • ${S.user.city}`, 'edit'], ['chat', 'Langue', I18N.lang.toUpperCase(), 'lang'], ['x', T('reset'), 'Efface réservations et historique', 'reset']];
+    ['user', S.account ? 'Mon compte' : 'Se connecter / créer un compte', S.account ? `${S.user.name} • ${S.account.email}` : 'Sauvegardez vos réservations sur tous vos appareils', S.account ? 'edit' : 'login'], ['calendar', 'Exporter mon voyage', 'PDF et agenda (.ics)', 'export'], ['user', 'Préférences & apparence', `${S.user.city} • thème clair / sombre`, 'edit'], ['chat', 'Langue', I18N.lang.toUpperCase(), 'lang'], ['x', T('reset'), 'Efface réservations et historique', 'reset']];
   $('#profList').innerHTML = rows.map(r => `<button class="li w100" data-p="${r[3]}" style="text-align:left"><span class="tile-ic t-teal">${icon(r[0], 18)}</span><div class="grow"><b>${r[1]}</b><span>${esc(r[2])}</span></div></button>`).join('');
-  $$('[data-p]').forEach(b => b.onclick = () => ({ bookings: () => ticketsSheet(), notifs: notifSheet, sos: sosSheet, edit: editSheet, lang: langSheet,
+  $$('[data-p]').forEach(b => b.onclick = () => ({ bookings: () => ticketsSheet(), notifs: notifSheet, sos: sosSheet, edit: editSheet, login: () => { location.href = Account.goto('', 'mobile.html'); }, export: exportSheet, lang: langSheet,
     reset: async () => { if (confirm('Réinitialiser toutes les données ?')) { await guard(API.reset, 'Données réinitialisées'); $('#thread').innerHTML = ''; } } })[b.dataset.p]?.());
 }
 
@@ -132,7 +133,7 @@ function ticketsSheet(kind, highlight) {
   const list = S.bookings.filter(b => !kinds || kinds.includes(b.kind));
   const title = kind === 'match' ? 'Mes Billets FIFA' : kind === 'transport' ? 'Mes Transports' : T('my_bookings');
   sheet(`<h3>${esc(title)} (${list.length})</h3><p class="sub">Présentez le QR code au contrôle.</p>
-    ${list.map(b => `<div class="li ${b.id === highlight ? 'flash' : ''}"><span class="qr">${qrSVG(b.qr)}</span><div class="grow"><b>${esc(b.title)}</b><span>${b.date} ${b.time || ''} • ${b.persons} pers.${b.seat ? ' • ' + b.seat : ''}</span><span>Réf. ${b.id} • ${price(b.total)}${b.payment ? ` • 💳 ${b.payment.last4}` : ''}</span></div><button class="mini" data-c="${b.id}">✕</button></div>`).join('') || `<div class="empty">${T('empty')}</div>`}
+    ${list.map(b => `<div class="li ${b.id === highlight ? 'flash' : ''}"><span class="qr">${qrSVG(b.qr)}</span><div class="grow"><b>${esc(b.title)}</b><span>${b.date} ${b.time || ''} • ${b.persons} pers.${b.seat ? ' • ' + b.seat : ''}</span><span>Réf. ${b.id} • ${price(b.total)}${b.payment ? ` • 💳 ${b.payment.last4}` : ''}</span></div><a class="mini" href="/api/bookings/${b.id}.ics" download aria-label="Ajouter à l’agenda">📅</a><button class="mini" data-c="${b.id}" aria-label="Annuler">✕</button></div>`).join('') || `<div class="empty">${T('empty')}</div>`}
     <div class="acts" style="margin-top:10px">${kind !== 'transport' ? `<a class="btn-teal" id="buyM" href="${S.catalog.fifaTickets.url}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">🎟 ${S.catalog.fifaTickets.label}</a>` : ''}${kind !== 'match' ? '<button class="btn-ghost" id="buyT">Réserver un transport</button>' : ''}</div>`);
   $$('[data-c]').forEach(b => b.onclick = async () => { if (!confirm('Annuler cette réservation ?')) return; await guard(() => API.cancel(b.dataset.c), 'Réservation annulée'); S = await API.state(); render(); ticketsSheet(kind); });
   $('#buyT') && ($('#buyT').onclick = () => bookSheet('T1'));
@@ -155,10 +156,15 @@ function notifSheet() {
   sheet(`<h3>${T('notifs')}</h3><button class="btn-ghost" id="nR" style="margin:4px 0 8px">${T('mark_read')}</button>${S.notifications.map(n => `<div class="nt ${n.read ? '' : 'unread'}">${esc(n.text)}<time>${fmtTime(n.time)}</time></div>`).join('') || `<div class="empty">${T('empty')}</div>`}`);
   $('#nR').onclick = async () => { await guard(API.readAll); S = await API.state(); notifSheet(); render(); };
 }
+function exportSheet() {
+  sheet(`<h3>Exporter mon voyage</h3><p class="sub">Retrouvez votre itinéraire hors connexion ou ajoutez-le à votre agenda (rappels avant chaque départ).</p>
+    <div class="acts" style="flex-direction:column;gap:8px"><a class="btn-teal" href="/api/itinerary.pdf" download style="text-decoration:none;text-align:center">📄 Itinéraire en PDF</a><a class="btn-ghost" href="/api/itinerary.ics" download style="text-decoration:none;text-align:center">📅 Agenda (.ics)</a></div>`);
+}
 function editSheet() {
-  sheet(`<h3>Modifier le profil</h3><div class="fld"><label>Nom</label><input id="eN" value="${esc(S.user.name)}"></div>
+  sheet(`<h3>Profil &amp; préférences</h3>${Account.html(S, 'mobile.html')}<div class="fld"><label>Nom</label><input id="eN" value="${esc(S.user.name)}"></div>
     <div class="fld"><label>Ville (météo)</label><select id="eC">${S.catalog.cities.map(c => `<option ${c.name === S.user.city ? 'selected' : ''}>${c.name}</option>`).join('')}</select></div><button class="btn-teal w100" id="eOk">Enregistrer</button>`);
-  $('#eOk').onclick = async () => { await guard(() => API.saveUser({ name: $('#eN').value, city: $('#eC').value }), 'Profil enregistré ✓'); closeSheet(); loadWeather(); };
+  Account.bind($('.sheet-in'), S);
+  $('#eOk').onclick = async () => { await guard(() => API.saveUser({ name: $('#eN').value, city: $('#eC').value, ...Account.read($('.sheet-in')) }), 'Profil enregistré ✓'); S = await API.state(); render(); closeSheet(); loadWeather(); };
 }
 function langSheet() {
   sheet(`<h3>Langue</h3>${[['fr', '🇫🇷 Français'], ['en', '🇬🇧 English'], ['es', '🇪🇸 Español'], ['pt', '🇵🇹 Português'], ['ar', '🇲🇦 العربية']].map(([k, v]) => `<button class="li w100" data-l="${k}">${v}${k === I18N.lang ? ' ✓' : ''}</button>`).join('')}`);

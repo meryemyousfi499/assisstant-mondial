@@ -21,12 +21,14 @@ async function guard(fn, okMsg) { try { const r = await fn(); if (okMsg) toast(o
 /* ---------- Chargement & rendu global ---------- */
 async function refresh() {
   S = await API.state();
+  if (S.account && S.user.lang && S.user.lang !== I18N.lang && !window.__langSynced) { window.__langSynced = true; I18N.set(S.user.lang); }
   renderHeader(); renderKPIs(); renderCharts(); renderNotifs();
   if (view !== 'dashboard') renderView();
 }
 function renderHeader() {
   $('#bookCount').textContent = S.stats.totalBookings.toLocaleString('fr-FR');
   $('#meName').textContent = S.user.name;
+  document.querySelector('.me span').textContent = S.account ? S.account.email : 'Invité';
   $('#langLbl').textContent = I18N.lang.toUpperCase();
 }
 function renderKPIs() {
@@ -167,7 +169,7 @@ function bookModal(refId) {
 function bookingsModal(highlight) {
   const list = S.bookings;
   const render = () => modal(`<h2>${T('my_bookings')} (${S.bookings.length})</h2><p class="sub">Billets avec QR code, synchronisés avec l'app mobile.</p>
-    ${S.bookings.map(b => `<div class="bk ${b.id === highlight ? 'flash' : ''}"><span class="qr">${qrSVG(b.qr)}</span><div class="grow"><b>${esc(b.title)}</b><span>${b.label} • ${b.date}${b.time ? ' ' + b.time : ''} • ${b.persons} pers.${b.nights > 1 ? ' • ' + b.nights + ' nuits' : ''}${b.seat ? ' • ' + b.seat : ''}</span><span>Réf. ${b.id} • ${price(b.total)} • ${b.status}${b.payment ? ` • 💳 ${b.payment.brand} •••• ${b.payment.last4}` : ''}</span></div><button class="mini red" data-cancel="${b.id}">${T('cancel')}</button></div>`).join('') || `<div class="empty">${T('empty')}</div>`}
+    ${S.bookings.map(b => `<div class="bk ${b.id === highlight ? 'flash' : ''}"><span class="qr">${qrSVG(b.qr)}</span><div class="grow"><b>${esc(b.title)}</b><span>${b.label} • ${b.date}${b.time ? ' ' + b.time : ''} • ${b.persons} pers.${b.nights > 1 ? ' • ' + b.nights + ' nuits' : ''}${b.seat ? ' • ' + b.seat : ''}</span><span>Réf. ${b.id} • ${price(b.total)} • ${b.status}${b.payment ? ` • 💳 ${b.payment.brand} •••• ${b.payment.last4}` : ''}</span></div><a class="mini" href="/api/bookings/${b.id}.ics" download title="Ajouter à mon agenda">📅</a><button class="mini red" data-cancel="${b.id}">${T('cancel')}</button></div>`).join('') || `<div class="empty">${T('empty')}</div>`}
     <div class="btns" style="margin-top:10px"><button class="btn-teal" id="newBk">+ Nouvelle réservation</button></div>`);
   render();
   $$('[data-cancel]').forEach(b => b.onclick = async () => { if (!confirm('Annuler cette réservation ?')) return; await guard(() => API.cancel(b.dataset.cancel), 'Réservation annulée'); S = await API.state(); bookingsModal(); });
@@ -175,15 +177,18 @@ function bookingsModal(highlight) {
   void list;
 }
 function profileModal() {
-  modal(`<h2>${T('profile')}</h2><p class="sub">Ces informations sont partagées avec l'app mobile.</p>
-    <div class="fld"><label>Nom</label><input id="pName" value="${esc(S.user.name)}"></div>
-    <div class="fld"><label>Ville (météo)</label><select id="pCity">${S.catalog.cities.map(c => `<option ${c.name === S.user.city ? 'selected' : ''}>${c.name}</option>`).join('')}</select></div>
+  modal(`<h2>${T('profile')}</h2>
+    ${Account.html(S, 'dashboard.html')}
+    <div class="fld"><label for="pName">Nom</label><input id="pName" value="${esc(S.user.name)}"></div>
+    <div class="fld"><label for="pCity">Ville (météo)</label><select id="pCity">${S.catalog.cities.map(c => `<option ${c.name === S.user.city ? 'selected' : ''}>${c.name}</option>`).join('')}</select></div>
     <p class="sub" id="pWeather">Météo…</p>
     <div class="btns"><button class="btn-ghost" id="pCancel">${T('cancel')}</button><button class="btn-teal" id="pSave">Enregistrer</button></div>`);
-  const w = async () => { const x = await API.weather($('#pCity').value); $('#pWeather').textContent = `${x.city} : ${x.temp}°C, ${x.label}${x.live ? ' (temps réel Open-Meteo)' : ' (hors-ligne)'}`; };
+  const root = $('#modal');
+  Account.bind(root, S);
+  const w = async () => { try { const x = await API.weather($('#pCity').value); $('#pWeather').textContent = `${x.city} : ${x.temp}°C, ${x.label}${x.live ? ' (temps réel Open-Meteo)' : ' (hors-ligne)'}`; } catch { $('#pWeather').textContent = ''; } };
   w(); $('#pCity').onchange = w;
   $('#pCancel').onclick = closeModal;
-  $('#pSave').onclick = () => guard(() => API.saveUser({ name: $('#pName').value, city: $('#pCity').value }), 'Profil enregistré ✓').then(closeModal);
+  $('#pSave').onclick = () => guard(() => API.saveUser({ name: $('#pName').value, city: $('#pCity').value, ...Account.read(root) }), 'Profil enregistré ✓').then(closeModal);
 }
 
 /* ---------- Vues secondaires ---------- */
@@ -192,7 +197,7 @@ const VIEWS = {
     <div class="layers">${Object.entries(LAYER_STYLE).map(([k, v]) => `<label><input type="checkbox" data-layer="${k}" checked><span style="width:9px;height:9px;border-radius:50%;background:${v[0]};display:inline-block"></span>${v[1]}</label>`).join('')}</div>
     <div class="card big-map"><div id="map2" style="position:absolute;inset:0"></div></div>`,
   itineraries: () => `<div class="vhead"><div><h2>Itinéraires &amp; Terroir</h2><p class="sub">${S.itinerary.length} étape(s) — réorganisez, supprimez ou ajoutez.</p></div>
-      <div class="btns"><a class="mini" href="/api/itinerary.ics" download>${icon('calendar', 13)} ${T('export')}</a><button class="mini solid" id="optimize">${icon('bot', 13)} Optimiser avec l'IA</button></div></div>
+      <div class="btns"><a class="mini" href="/api/itinerary.pdf" download>📄 PDF</a><a class="mini" href="/api/itinerary.ics" download>${icon('calendar', 13)} ${T('export')}</a><button class="mini solid" id="optimize">${icon('bot', 13)} Optimiser avec l'IA</button></div></div>
     <div class="card tl">${S.itinerary.map((s, i) => `<div class="st"><time>${esc(s.when)}</time><div class="grow"><b>${esc(s.title)}</b><p class="muted">${esc(s.sub)}</p></div><div class="ops">
       <button class="mini" data-mv="up" data-id="${s.id}" ${i ? '' : 'disabled'}>↑</button><button class="mini" data-mv="down" data-id="${s.id}" ${i < S.itinerary.length - 1 ? '' : 'disabled'}>↓</button>${s.refId ? `<button class="mini" data-detail="${s.refId}">Voir</button>` : ''}<button class="mini red" data-del="${s.id}">✕</button></div></div>`).join('') || `<div class="empty">${T('empty')}</div>`}</div>
     <div class="card item" style="align-items:flex-end;gap:10px"><div class="fld" style="flex:1;margin:0"><label>Ajouter une étape du catalogue</label><select id="addSel">${['matches', 'transports', 'places', 'stays', 'fanzones'].flatMap(k => S.catalog[k].map(it => `<option value="${it.id}">${esc(it.teams || it.name)} ${it.city ? '(' + it.city + ')' : ''}</option>`)).join('')}</select></div><button class="btn-teal" id="addBtn">+ Ajouter</button></div>`,

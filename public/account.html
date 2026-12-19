@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fbf8f2">
+<meta name="robots" content="noindex">
+<title>Mon compte — Mundial 2030 & Terroir</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<script src="assets/js/theme-init.js"></script>
+<link rel="stylesheet" href="assets/css/theme.css">
+<style>
+body{display:grid;place-items:center;padding:20px;min-height:100%;height:auto}
+.box{width:100%;max-width:400px;background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:26px 22px}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:14px}.brand img{width:40px;height:40px;border-radius:10px}.brand b{font-size:15px;color:var(--gold)}.brand span{display:block;font-size:11px;color:var(--muted)}
+h1{font-size:19px;margin:6px 0 4px}p.lead{color:var(--muted);margin-bottom:14px;font-size:12.5px;line-height:1.45}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--tint);border-radius:10px;padding:3px;margin-bottom:16px}
+.tabs button{padding:8px;border-radius:8px;font-weight:600;color:var(--muted)}.tabs button[aria-selected=true]{background:var(--panel);color:var(--ink);box-shadow:var(--shadow)}
+.fld{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}.fld label{font-size:12px;font-weight:600}
+.fld input{border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:var(--surface);font-size:14px;width:100%}
+.fld input:focus{outline:2px solid var(--teal);outline-offset:1px}
+.pw{position:relative}.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--teal);padding:6px 8px;font-weight:600}
+.hint{font-size:11px;color:var(--muted);margin-top:-6px;margin-bottom:12px}
+.btn-teal{width:100%;margin-top:4px;font-size:14px}.btn-teal:disabled{opacity:.6}
+.link{color:var(--teal);font-weight:600;font-size:12.5px}.row{display:flex;justify-content:space-between;gap:10px;margin-top:14px;flex-wrap:wrap}
+.msg{border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:12px;line-height:1.4}
+.msg.err{background:var(--red-soft);color:var(--red)}.msg.ok{background:var(--green-soft);color:var(--green)}
+.dev{border:1px dashed var(--gold);background:var(--gold-soft);border-radius:10px;padding:10px 12px;font-size:11.5px;margin-bottom:12px;word-break:break-all}
+.skip{display:block;text-align:center;margin-top:16px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main class="box">
+  <div class="brand"><img src="assets/icons/icon-192.png" alt=""><div><b>Mundial 2030 &amp; Terroir</b><span id="tag">Votre assistant de voyage Yalla</span></div></div>
+  <div id="tabs" class="tabs" role="tablist"><button role="tab" id="tLogin" aria-selected="true">Se connecter</button><button role="tab" id="tReg" aria-selected="false">Créer un compte</button></div>
+  <div id="msg" role="alert" aria-live="assertive"></div>
+
+  <form id="fLogin" novalidate>
+    <h1>Bon retour 👋</h1><p class="lead">Retrouvez vos réservations, votre itinéraire et vos préférences.</p>
+    <div class="fld"><label for="lEmail">Adresse e-mail</label><input id="lEmail" type="email" autocomplete="username" inputmode="email" required></div>
+    <div class="fld"><label for="lPw">Mot de passe</label><div class="pw"><input id="lPw" type="password" autocomplete="current-password" required><button type="button" data-show="lPw">Afficher</button></div></div>
+    <button class="btn-teal" id="bLogin">Se connecter</button>
+    <div class="row"><button type="button" class="link" id="goForgot">Mot de passe oublié ?</button></div>
+  </form>
+
+  <form id="fReg" hidden novalidate>
+    <h1>Créer votre compte</h1><p class="lead">Gratuit. Vos réservations et votre itinéraire sont sauvegardés sur tous vos appareils.</p>
+    <div class="fld"><label for="rName">Nom</label><input id="rName" autocomplete="name" maxlength="40"></div>
+    <div class="fld"><label for="rEmail">Adresse e-mail</label><input id="rEmail" type="email" autocomplete="username" inputmode="email" required></div>
+    <div class="fld"><label for="rPw">Mot de passe</label><div class="pw"><input id="rPw" type="password" autocomplete="new-password" required aria-describedby="pwHint"><button type="button" data-show="rPw">Afficher</button></div></div>
+    <p class="hint" id="pwHint">8 caractères minimum, avec au moins une lettre et un chiffre.</p>
+    <button class="btn-teal" id="bReg">Créer mon compte</button>
+  </form>
+
+  <form id="fForgot" hidden novalidate>
+    <h1>Mot de passe oublié</h1><p class="lead">Saisissez votre adresse e-mail : nous vous envoyons un lien pour choisir un nouveau mot de passe.</p>
+    <div class="fld"><label for="fEmail">Adresse e-mail</label><input id="fEmail" type="email" autocomplete="username" inputmode="email" required></div>
+    <button class="btn-teal" id="bForgot">Envoyer le lien</button>
+    <div class="row"><button type="button" class="link" id="backLogin">← Retour à la connexion</button></div>
+  </form>
+
+  <form id="fReset" hidden novalidate>
+    <h1>Nouveau mot de passe</h1><p class="lead">Choisissez un nouveau mot de passe. Vous serez déconnecté de vos autres appareils.</p>
+    <div class="fld"><label for="nPw">Nouveau mot de passe</label><div class="pw"><input id="nPw" type="password" autocomplete="new-password" required><button type="button" data-show="nPw">Afficher</button></div></div>
+    <p class="hint">8 caractères minimum, avec au moins une lettre et un chiffre.</p>
+    <button class="btn-teal" id="bReset">Enregistrer</button>
+  </form>
+
+  <a class="skip" id="skip" href="dashboard.html">Continuer sans compte (invité)</a>
+</main>
+<script src="assets/js/pwa.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const qs = new URLSearchParams(location.search);
+// Redirection après connexion : uniquement vers nos pages (pas de redirection ouverte)
+const NEXT = ['dashboard.html', 'mobile.html'].includes(qs.get('next')) ? qs.get('next') : (/Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'mobile.html' : 'dashboard.html');
+$('#skip').href = NEXT;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const FORMS = ['fLogin', 'fReg', 'fForgot', 'fReset'];
+function show(id) {
+  FORMS.forEach(f => ($('#' + f).hidden = f !== id)); $('#msg').innerHTML = '';
+  $('#tabs').hidden = id === 'fForgot' || id === 'fReset';
+  $('#tLogin').setAttribute('aria-selected', id === 'fLogin'); $('#tReg').setAttribute('aria-selected', id === 'fReg');
+  const f = $('#' + id).querySelector('input'); f && f.focus();
+}
+const say = (kind, html) => { $('#msg').innerHTML = `<div class="msg ${kind}">${html}</div>`; };
+async function post(url, body) {
+  let r; try { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } catch { throw new Error('Connexion impossible. Vérifiez votre accès internet.'); }
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Erreur ' + r.status); return j;
+}
+async function submit(form, btn, fn) {
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); btn.disabled = true; $('#msg').innerHTML = '';
+    try { await fn(); } catch (err) { say('err', esc(err.message)); } finally { btn.disabled = false; }
+  });
+}
+const done = () => { PWA.clearPrivate(); location.href = NEXT; };
+submit($('#fLogin'), $('#bLogin'), async () => { await post('/api/auth/login', { email: $('#lEmail').value, password: $('#lPw').value }); done(); });
+submit($('#fReg'), $('#bReg'), async () => { await post('/api/auth/register', { name: $('#rName').value, email: $('#rEmail').value, password: $('#rPw').value }); done(); });
+submit($('#fForgot'), $('#bForgot'), async () => {
+  const j = await post('/api/auth/forgot', { email: $('#fEmail').value });
+  say('ok', esc(j.message) + (j.devLink ? `<div class="dev" style="margin-top:8px"><b>Mode test</b> — aucun e-mail réel n’est envoyé. Lien de réinitialisation :<br><a class="link" href="${esc(j.devLink)}">${esc(j.devLink)}</a></div>` : ''));
+});
+submit($('#fReset'), $('#bReset'), async () => {
+  await post('/api/auth/reset', { token: qs.get('reset'), password: $('#nPw').value });
+  history.replaceState(null, '', 'account.html'); show('fLogin'); say('ok', 'Mot de passe modifié. Vous pouvez vous connecter.');
+});
+$('#tLogin').onclick = () => show('fLogin'); $('#tReg').onclick = () => show('fReg');
+$('#goForgot').onclick = () => { show('fForgot'); $('#fEmail').value = $('#lEmail').value; };
+$('#backLogin').onclick = () => show('fLogin');
+document.querySelectorAll('[data-show]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.show); const on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.textContent = on ? 'Masquer' : 'Afficher'; });
+show(qs.get('reset') ? 'fReset' : qs.get('mode') === 'register' ? 'fReg' : 'fLogin');
+// Déjà connecté ?
+fetch('/api/auth/me').then(r => r.json()).then(j => { if (j.account && !qs.get('reset')) say('ok', `Connecté en tant que <b>${esc(j.account.email)}</b>. <a class="link" href="${NEXT}">Continuer</a>`); }).catch(() => {});
+</script>
+</body>
+</html>

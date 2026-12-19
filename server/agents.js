@@ -59,7 +59,7 @@ function localPlan(text) {
     const typeWanted = kind === 'transport' && (/navette/.test(t) ? 'navette' : /ferry|bateau/.test(t) ? 'ferry' : /bus/.test(t) ? 'bus' : /train|tgv|ave/.test(t) ? 'train' : null);
     let pool = tools.filter(kind, typeWanted ? { type: typeWanted } : {});
     if (kind === 'transport' && typeWanted === 'navette' && !params.to) {
-      const mc = params.city || tools.findItem(store.db.bookings.find(b => b.kind === 'match')?.refId || 'M1').item.city;
+      const mc = params.city || tools.findItem(store.mine('bookings').find(b => b.kind === 'match')?.refId || 'M1').item.city;
       pool = pool.filter(x => norm(x.from).includes(norm(mc)) || norm(x.to).includes(norm(mc)) || catalog.matches.some(m => m.city === mc && norm(x.to).includes(norm(m.stadium).split(' ').pop()))) .concat(pool);
     }
     if (kind === 'transport' && params.to) { const p2 = pool.filter(x => norm(x.to).includes(norm(params.to))); if (p2.length) pool = p2; }
@@ -69,7 +69,7 @@ function localPlan(text) {
   };
 
   if (wantsCancel) {
-    const b = store.db.bookings.find(b => keywords.split(' ').some(w => norm(b.title).includes(w))) || store.db.bookings[0];
+    const b = store.mine('bookings').find(b => keywords.split(' ').some(w => norm(b.title).includes(w))) || store.mine('bookings')[0];
     if (b) { actions.push({ type: 'cancel', bookingId: b.id }); agents.push(KIND_AGENT[b.kind]); }
   } else if (wantsBook || wantsAdd) {
     // On ne réserve/ajoute que les types explicitement demandés
@@ -115,7 +115,7 @@ function catalogBrief() {
     'EXCURSIONS: ' + c.places.map(p => `${p.id}=${p.name} (${p.city}, ${p.price}€)`).join(' | '),
     'HEBERGEMENTS: ' + c.stays.map(s => `${s.id}=${s.name} (${s.city}, ${s.price}€)`).join(' | '),
     'FANZONES: ' + c.fanzones.map(f => `${f.id}=${f.name} (${f.city})`).join(' | '),
-    'RESERVATIONS_DU_VOYAGEUR: ' + (store.db.bookings.map(b => `${b.id}=${b.title}`).join(' | ') || 'aucune')
+    'RESERVATIONS_DU_VOYAGEUR: ' + (store.mine('bookings').map(b => `${b.id}=${b.title}`).join(' | ') || 'aucune')
   ].join('\n');
 }
 async function llmPlan(text, history) {
@@ -172,7 +172,7 @@ function runActions(plan, ctx) {
 function agentData(id, plan) {
   const { city, to } = plan.params || {};
   const c = city || to;
-  if (id === 'matchs') { const m = tools.filter('match', c ? { city: c } : {}); return { matchs: (m.length ? m : catalog.matches).slice(0, 3), mesBillets: store.db.bookings.filter(b => b.kind === 'match').slice(0, 3) }; }
+  if (id === 'matchs') { const m = tools.filter('match', c ? { city: c } : {}); return { matchs: (m.length ? m : catalog.matches).slice(0, 3), mesBillets: store.mine('bookings').filter(b => b.kind === 'match').slice(0, 3) }; }
   if (id === 'mobilite') { let t = tools.filter('transport', to ? { to } : c ? { city: c } : {}); if (!t.length) t = catalog.transports.slice(0, 3); return { transports: t.slice(0, 4) }; }
   if (id === 'tourisme') { const p = tools.filter('place', c ? { city: c } : {}); return { excursions: (p.length ? p : catalog.places.filter(x => x.eco)).slice(0, 3), fanzones: tools.filter('fanzone', c ? { city: c } : {}).slice(0, 2) }; }
   if (id === 'hebergement') { const s = tools.filter('stay', c ? { city: c } : {}); return { hebergements: (s.length ? s : catalog.stays).slice(0, 3) }; }
@@ -208,7 +208,8 @@ function localSummary(plan, results) {
 }
 
 /* ================= Réponse unique (une seule voix : Yalla) ================= */
-const PERSONA = n => `Tu es Yalla, l'assistant de voyage de la Coupe du Monde 2030 (Maroc, Espagne, Portugal) et du tourisme local. Personnalité : chaleureux, concret, rassurant, tutoiement interdit (vouvoiement). Réponds en ${LANGS[n] || 'français'}, sans markdown, d'une seule voix. Ne mentionne JAMAIS d'agents, d'orchestrateur, de moteur ou de système interne.`;
+const prefsLine = () => { const u = store.user(); return (u.budget || (u.tastes || []).length) ? ` Préférences du voyageur à respecter : ${u.budget ? 'budget ' + u.budget + ' (€ économique, €€ moyen, €€€ confort)' : ''}${(u.tastes || []).length ? ', goûts : ' + u.tastes.join(', ') : ''}.` : ''; };
+const PERSONA = n => `Tu es Yalla, l'assistant de voyage de la Coupe du Monde 2030 (Maroc, Espagne, Portugal) et du tourisme local. Personnalité : chaleureux, concret, rassurant, tutoiement interdit (vouvoiement). Réponds en ${LANGS[n] || 'français'}, sans markdown, d'une seule voix. Ne mentionne JAMAIS d'agents, d'orchestrateur, de moteur ou de système interne.${prefsLine()}`;
 const cardOf = (kind, it) => ({
   type: 'item', kind, refId: it.id,
   title: kind === 'match' ? it.teams : it.name,
@@ -263,7 +264,8 @@ async function orchestrate({ message, sessionId = 'web', lang = 'fr', location =
   const text = String(message).slice(0, 600);
   const t0 = Date.now();
   const p = llm.provider();
-  const history = (store.db.chats[sessionId] ||= []);
+  const chatKey = `${store.owner()}:${sessionId}`;
+  const history = (store.db.chats[chatKey] ||= []);
   const runId = uid('R'), messageId = uid('MSG');
   chatEvent({ type: 'user', sessionId, runId, source, text });
 
@@ -276,7 +278,7 @@ async function orchestrate({ message, sessionId = 'web', lang = 'fr', location =
   track('orchestrateur', Date.now() - t0);
   const finish = (out) => {
     history.push({ role: 'user', content: text }, { role: 'assistant', content: out.reply });
-    store.db.chats[sessionId] = history.slice(-12);
+    store.db.chats[chatKey] = history.slice(-12);
     const full = { runId, messageId, provider: p.label, fallback: plan.fallback, ms: Date.now() - t0, ...out };
     chatEvent({ type: 'reply', sessionId, runId, source, question: text, ...full });
     store.save();
@@ -289,8 +291,8 @@ async function orchestrate({ message, sessionId = 'web', lang = 'fr', location =
     if (!reply && p.id !== 'local') {
       try { reply = (await llm.complete({ system: `${PERSONA(lang)} Réponds en 1 à 2 phrases et propose ton aide (matchs et billets FIFA, transports, excursions terroir, hébergement, urgences).`, messages: [...history.slice(-4), { role: 'user', content: text }], maxTokens: 140 })).trim(); } catch {}
     }
-    if (!reply && /merci|thanks|shukran|gracias|obrigad/i.test(text)) reply = `Avec plaisir ${store.db.user.first} ! Je reste disponible pour vos matchs, transports, excursions, hébergements ou urgences.`;
-    if (!reply) reply = `Bonjour ${store.db.user.first} ! Je suis Yalla, votre assistant pour la Coupe du Monde 2030. Je peux vous aider pour les matchs et la billetterie officielle, les transports et navettes, les excursions terroir, l'hébergement ou une urgence. Que souhaitez-vous faire ?`;
+    if (!reply && /merci|thanks|shukran|gracias|obrigad/i.test(text)) reply = `Avec plaisir ${store.user().first} ! Je reste disponible pour vos matchs, transports, excursions, hébergements ou urgences.`;
+    if (!reply) reply = `Bonjour ${store.user().first} ! Je suis Yalla, votre assistant pour la Coupe du Monde 2030. Je peux vous aider pour les matchs et la billetterie officielle, les transports et navettes, les excursions terroir, l'hébergement ou une urgence. Que souhaitez-vous faire ?`;
     log('orchestrateur', reply, sessionId);
     return finish({ reply, cards: [], suggestions: suggestionsFor(plan, lang), results: [] });
   }

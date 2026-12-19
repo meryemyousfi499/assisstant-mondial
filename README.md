@@ -138,3 +138,13 @@ mundial2030/
 - Chaque réponse a 👍 / 👎 (stockés pour l'équipe) et « Parler à un conseiller » (demande de rappel).
 - **Console équipe** : `http://localhost:3000/admin.html` — commissions, avis, demandes de conseiller, supervision technique et journal. Sans `ADMIN_KEY`, accessible uniquement depuis la machine locale ; en production, définissez `ADMIN_KEY` (envoyée dans l'en-tête `x-admin-key`).
 - Modèle économique actif : commissions de réservation (`COMMISSION_RATE`, 8 % par défaut), visibles dans la console.
+
+## Comptes, PWA, mode sombre, exports (étape 2)
+
+- **Comptes facultatifs** : on peut utiliser l'application en invité (données de démonstration) ou créer un compte (`/account.html`) : inscription, connexion, mot de passe oublié. Mots de passe hachés (scrypt), session par cookie `HttpOnly`, limitation des tentatives. Chaque compte ne voit que ses réservations, son itinéraire, ses notifications et ses dossiers d'urgence.
+- **Profil de préférences** : budget (€ / €€ / €€€) et centres d'intérêt, pris en compte par Yalla.
+- **E-mails simulés** : sans prestataire d'e-mail, le lien de réinitialisation est affiché en mode test (jamais en `NODE_ENV=production`) et visible dans la console admin. Pour la production : brancher un service d'e-mail à la place de `sendMail()` (`server/auth.js`) et définir `PUBLIC_URL`.
+- **PWA** : application installable (`manifest.webmanifest`, icônes) ; `sw.js` met l'interface en cache et garde le dernier itinéraire / réservations consultables **hors connexion** (bandeau « hors connexion » ; les actions qui exigent internet sont suspendues). Les données personnelles en cache sont vidées à la connexion / déconnexion.
+- **Mode sombre** : automatique (réglage de l'appareil) ou choix Clair / Sombre dans le profil.
+- **Exports** : itinéraire en PDF (`/api/itinerary.pdf`), agenda `.ics` complet (`/api/itinerary.ics`) ou par réservation (`/api/bookings/:id.ics`), avec rappel avant chaque départ.
+- Les secrets (comptes, sessions) sont dans `data/private.json`, ignoré par Git.

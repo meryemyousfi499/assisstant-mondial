@@ -2,8 +2,11 @@
 const SESSION = (() => { try { return localStorage.getItem('m30-session') || (localStorage.setItem('m30-session', 'u' + Math.random().toString(36).slice(2, 9)), localStorage.getItem('m30-session')); } catch { return 'u' + Math.random().toString(36).slice(2, 9); } })();
 
 async function call(method, url, body) {
-  const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  let r;
+  try { r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined }); }
+  catch { throw new Error('Hors connexion : cette action nécessite internet.'); }
   const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && j.error === 'Connexion requise') { location.href = 'account.html'; }
   if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`);
   return j;
 }

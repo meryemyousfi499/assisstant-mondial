@@ -1,0 +1,23 @@
+{
+  "name": "Mundial 2030 & Terroir",
+  "short_name": "Mundial 2030",
+  "description": "Votre assistant de voyage Yalla pour la Coupe du Monde 2030 (Maroc, Espagne, Portugal) et le terroir.",
+  "id": "/mobile.html",
+  "start_url": "/mobile.html?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbf8f2",
+  "theme_color": "#2f6f6a",
+  "lang": "fr",
+  "categories": ["travel", "sports"],
+  "icons": [
+    { "src": "/assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Mon itinéraire", "url": "/mobile.html?tab=itin", "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Parler à Yalla", "url": "/mobile.html?tab=assistant", "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
