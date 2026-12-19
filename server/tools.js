@@ -1,5 +1,6 @@
 // Outils métier : utilisés par l'API REST ET par les agents IA (mêmes fonctions, mêmes effets)
 const store = require('./db');
+const payments = require('./payments');
 const { catalog, uid, now, emit, notify } = store;
 
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -43,28 +44,30 @@ function filter(kind, { city, type, to, from } = {}) {
 }
 
 /* ---------- Réservations ---------- */
-function createBooking({ refId, persons = 1, date, nights = 1, by = 'Voyageur' }) {
+function createBooking({ refId, persons = 1, date, nights = 1, by = 'Voyageur', card }) {
   const f = findItem(refId);
   if (!f) throw new Error(`Élément introuvable : ${refId}`);
   const { kind, item } = f;
   if (kind === 'fanzone') throw new Error('Les Fan Zones sont en accès libre, ajoutez-les à votre itinéraire.');
+  // Les billets de match sont vendus uniquement par la FIFA : on redirige, on ne vend pas.
+  if (kind === 'match') throw Object.assign(new Error(`Les billets de match sont vendus uniquement par la FIFA. Achetez-les sur la billetterie officielle : ${catalog.fifaTickets.url}`), { redirect: catalog.fifaTickets.url });
   persons = Math.max(1, Math.min(10, parseInt(persons) || 1));
   nights = kind === 'stay' && !item.activity ? Math.max(1, Math.min(14, parseInt(nights) || 1)) : 1;
-  if (kind === 'match') {
-    if (item.seatsLeft < persons) throw new Error('Plus assez de places disponibles pour ce match.');
-    item.seatsLeft -= persons;
-  }
+  const total = (item.price || 0) * persons * nights;
+  // Paiement (sandbox) : lève une erreur si la carte est refusée → aucune réservation créée
+  const pay = total > 0 ? payments.charge({ amount: total, card, description: titleOf(kind, item) }) : null;
   const b = {
     id: uid('B'), kind, refId, label: LABEL[kind], title: titleOf(kind, item),
     date: date || item.date || new Date(Date.now() + 86400000).toISOString().slice(0, 10),
     time: item.time || item.depart || null, persons, nights,
-    total: (item.price || 0) * persons * nights, status: 'confirmée', createdAt: now(), by
+    total, status: 'confirmée', createdAt: now(), by
   };
+  if (pay) b.payment = { id: pay.id, status: pay.status, brand: pay.brand, last4: pay.last4 };
   b.qr = `MUNDIAL2030|${b.id}|${refId}|${b.date}|${persons}P`;
   if (kind === 'transport') b.seat = `Voiture ${1 + Math.floor(Math.random() * 8)} • Place ${10 + Math.floor(Math.random() * 60)}`;
   store.db.bookings.unshift(b);
   emit('bookings', { booking: b });
-  notify(`Réservation confirmée : ${b.title} (${persons} pers.${b.total ? ', ' + b.total + ' €' : ''}).`);
+  notify(`Réservation confirmée : ${b.title} (${persons} pers.${b.total ? ', ' + b.total + ' € payés par ' + pay.brand + ' •••• ' + pay.last4 + ' — mode test' : ''}).`);
   return b;
 }
 function cancelBooking(id) {
@@ -73,8 +76,10 @@ function cancelBooking(id) {
   const [b] = db.bookings.splice(i, 1);
   const f = findItem(b.refId);
   if (f && f.kind === 'match') f.item.seatsLeft += b.persons;
+  const refunded = b.payment ? payments.refund(b.payment.id) : null;
+  if (refunded) b.payment = { ...b.payment, status: refunded.status };
   emit('bookings');
-  notify(`Réservation annulée : ${b.title}.`);
+  notify(`Réservation annulée : ${b.title}${refunded ? ` — ${refunded.amount} € remboursés (${refunded.brand} •••• ${refunded.last4})` : ''}.`);
   return b;
 }
 

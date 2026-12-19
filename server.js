@@ -17,6 +17,7 @@ try {
 const store = require('./server/db');
 const tools = require('./server/tools');
 const llm = require('./server/llm');
+const payments = require('./server/payments');
 const { orchestrate, agentsStatus } = require('./server/agents');
 const { catalog, bus } = store;
 
@@ -29,7 +30,7 @@ const readBody = req => new Promise(ok => { let b = ''; req.on('data', c => (b +
 
 // Routes API : [méthode, motif, handler(req, params, body, url)]
 const routes = [
-  ['GET', /^\/api\/state$/, async () => ({ user: store.db.user, catalog, bookings: store.db.bookings, itinerary: store.db.itinerary, notifications: store.db.notifications, incidents: store.db.incidents, stats: tools.stats(), agents: agentsStatus(), provider: llm.provider() })],
+  ['GET', /^\/api\/state$/, async () => ({ user: store.db.user, catalog, bookings: store.db.bookings, itinerary: store.db.itinerary, notifications: store.db.notifications, incidents: store.db.incidents, stats: tools.stats(), agents: agentsStatus(), provider: llm.provider(), payments: payments.info() })],
   ['GET', /^\/api\/agents$/, async () => agentsStatus()],
   ['GET', /^\/api\/logs$/, async () => store.db.logs.slice(0, 60)],
   ['GET', /^\/api\/search$/, async (r, p, b, url) => tools.search(url.searchParams.get('q') || '')],
@@ -39,6 +40,8 @@ const routes = [
   ['GET', /^\/api\/bookings$/, async () => store.db.bookings],
   ['POST', /^\/api\/bookings$/, async (r, p, b) => tools.createBooking({ ...b, by: 'Voyageur' })],
   ['DELETE', /^\/api\/bookings\/([\w-]+)$/, async (r, [id]) => tools.cancelBooking(id)],
+  ['GET', /^\/api\/payments$/, async () => ({ ...payments.info(), history: (store.db.payments || []).slice(0, 30) })],
+  ['PUT', /^\/api\/payment-method$/, async (r, p, b) => payments.setSavedMethod(b)],
   ['GET', /^\/api\/itinerary$/, async () => store.db.itinerary],
   ['POST', /^\/api\/itinerary$/, async (r, p, b) => tools.addItinerary(b)],
   ['DELETE', /^\/api\/itinerary\/([\w-]+)$/, async (r, [id]) => tools.removeItinerary(id)],

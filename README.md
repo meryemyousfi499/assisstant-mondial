@@ -55,7 +55,7 @@ En cas d'erreur du fournisseur (clé invalide, quota dépassé…), le moteur lo
 ### Agents (orchestrateur + 5 agents spécialisés)
 ```
 Voyageur ─► Orchestrateur ─► PLAN (agents + actions)
-                 ├─► Agent Matchs          → recherche matchs, ACHÈTE des billets (places décomptées)
+                 ├─► Agent Matchs          → recherche matchs, REDIRIGE vers la billetterie officielle FIFA (vente exclusive FIFA)
                  ├─► Agent Mobilité        → trains, navettes, bus, ferry → RÉSERVE avec siège + QR
                  ├─► Agent Tourisme        → excursions, coopératives → RÉSERVE / AJOUTE à l'itinéraire
                  ├─► Agent Hébergement     → lodges, riads → RÉSERVE (nuits × personnes)
@@ -64,7 +64,7 @@ Voyageur ─► Orchestrateur ─► PLAN (agents + actions)
 ```
 Le routage est strict : seuls les agents concernés répondent (« salut » → l’orchestrateur répond seul ; « Comment aller à Madrid ? » → Agent Mobilité uniquement).
 Exemples à taper :
-- `Réserve 2 billets pour Maroc vs Portugal`
+- `Je veux des billets pour Maroc vs Portugal` → l'assistant redirige vers la billetterie officielle FIFA
 - `Réserve une navette pour le stade`
 - `Je veux 2 nuits à l'éco-lodge`
 - `Réserve un train vers Marrakech pour 3 personnes`
@@ -97,7 +97,9 @@ Billets FIFA (QR), Mon itinéraire, Mes transports, Assistance SOS (GPS), procha
 |---|---|---|
 | GET | `/api/state` | Tout l'état (catalogue, réservations, itinéraire, stats, agents…) |
 | POST | `/api/chat` | `{message, lang}` → plan, étapes des agents, actions, synthèse |
-| GET/POST/DELETE | `/api/bookings[/:id]` | Réservations |
+| GET/POST/DELETE | `/api/bookings[/:id]` | Réservations (transport, hébergement, excursions) avec paiement ; les matchs renvoient vers la FIFA |
+| GET | `/api/payments` | Mode de paiement, cartes de test, historique |
+| PUT | `/api/payment-method` | Carte enregistrée (utilisée par les agents) |
 | GET/POST/DELETE | `/api/itinerary[/:id]` · POST `/:id/move` | Itinéraire |
 | GET | `/api/itinerary.ics` | Export calendrier |
 | POST | `/api/sos` · GET `/api/incidents` | Urgences |
@@ -123,7 +125,9 @@ mundial2030/
 ```
 
 ## ℹ️ Bon à savoir
-- **Catalogue** : matchs, horaires et prix sont des données de démonstration modifiables dans `server/data.js` (pas de billetterie FIFA officielle connectée).
+- **Catalogue** : matchs, horaires et prix sont des données de démonstration modifiables dans `server/data.js` . Les billets de match ne sont **jamais vendus** ici : redirection vers `catalog.fifaTickets.url` (billetterie officielle FIFA).
+- **Paiement sandbox** (`server/payments.js`) : simule Stripe/CMI sans prestataire. Seules les cartes de test sont acceptées : `4242 4242 4242 4242` (accepté), `5555 5555 5555 4444` (accepté), `4000 0000 0000 0002` (refusé), `4000 0000 0000 9995` (fonds insuffisants), `4000 0000 0000 0069` (expirée). Remboursement automatique à l'annulation. Pour la production, remplacez `charge()` / `refund()` par Stripe ou CMI : le reste ne change pas.
+- **Données partenaires** (ONCF, Renfe, hôtels) : pas d'API publique ; à brancher via partenariat ou agrégateur derrière une couche « fournisseur ».
 - **Carte** : le fond en relief Esri nécessite Internet ; hors-ligne, un fond vectoriel local s'affiche.
 - **Géolocalisation et dictée vocale** : le navigateur demande l'autorisation, qui ne fonctionne que sur `localhost` ou en HTTPS.
 - Pour repartir de zéro : menu avatar → *Réinitialiser les données*, ou supprimez `data/db.json`.

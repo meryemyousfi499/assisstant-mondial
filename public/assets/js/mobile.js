@@ -109,8 +109,8 @@ function detail(refId) {
   const { kind, it } = find(refId);
   const info = kind === 'match' ? `${it.stadium} • ${it.day} ${it.date} ${it.time} • ${it.seatsLeft} places • ${it.price} €` : kind === 'transport' ? `${it.from} → ${it.to} • ${it.depart} • ${it.duration} • ${price(it.price)}` : `${it.type} • ${it.city} • ★ ${it.rating} • ${it.price} €`;
   sheet(`${it.img ? `<img src="assets/img/${it.img}" alt="">` : ''}<h3>${esc(it.teams || it.name)}</h3><p class="sub">${esc(info)}</p>${it.desc ? `<p style="margin-bottom:12px;line-height:1.5">${esc(it.desc)}</p>` : ''}
-    <div class="acts"><button class="btn-teal" id="dB">${T('book')}</button><button class="btn-ghost" id="dA">+ ${T('add_itin')}</button></div>`);
-  $('#dB').onclick = () => bookSheet(refId);
+    ${kind === 'match' ? '<p class="sub">Billets vendus uniquement par la FIFA.</p>' : ''}<div class="acts">${kind === 'match' ? `<a class="btn-teal" id="dB" href="${S.catalog.fifaTickets.url}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">🎟 ${S.catalog.fifaTickets.label}</a>` : `<button class="btn-teal" id="dB">${T('book')}</button>`}<button class="btn-ghost" id="dA">+ ${T('add_itin')}</button></div>`);
+  if (kind !== 'match') $('#dB').onclick = () => bookSheet(refId);
   $('#dA').onclick = () => guard(() => API.addStep({ refId }), 'Ajouté à l’itinéraire ✓').then(closeSheet);
 }
 function bookSheet(refId, list) {
@@ -120,11 +120,12 @@ function bookSheet(refId, list) {
   sheet(`<h3>${T('book')}</h3><p class="sub">Enregistré et synchronisé avec le tableau de bord web.</p>
     <div class="fld"><label>${T('item')}</label><select id="sI">${options.map(o => `<option value="${o.id}" ${o.id === refId ? 'selected' : ''}>${esc(titleOf(kind, o))} — ${price(o.price)}</option>`).join('')}</select></div>
     <div class="row2"><div class="fld"><label>${T('persons')}</label><input type="number" id="sP" value="1" min="1" max="10"></div>${nightly ? `<div class="fld"><label>${T('nights')}</label><input type="number" id="sN" value="1" min="1" max="14"></div>` : `<div class="fld"><label>${T('date')}</label><input type="date" id="sD" value="${it.date || new Date(Date.now() + 864e5).toISOString().slice(0, 10)}"></div>`}</div>
-    <div class="tot"><span>${T('total')}</span><b id="sT"></b></div><button class="btn-teal w100" id="sOk">${T('confirm')}</button>`);
-  const upd = () => { const o = find($('#sI').value).it; $('#sT').textContent = price((o.price || 0) * (+$('#sP').value || 1) * (nightly ? +$('#sN').value || 1 : 1)); };
+    <div class="tot"><span>${T('total')}</span><b id="sT"></b></div>
+    <div id="sPay"><div class="fld"><label>Carte bancaire (${esc((S.payments && S.payments.label) || 'mode test')})</label><input id="cNum" value="4242 4242 4242 4242" inputmode="numeric" autocomplete="off"></div><div class="row2"><div class="fld"><label>Expiration</label><input id="cExp" value="12/30"></div><div class="fld"><label>CVC</label><input id="cCvc" value="123" inputmode="numeric"></div></div><p class="sub" style="font-size:11px">🔒 Mode test : 4242… accepté • 4000 0000 0000 0002 refusé • 4000 0000 0000 9995 fonds insuffisants</p></div><button class="btn-teal w100" id="sOk">${T('confirm')}</button>`);
+  const upd = () => { const o = find($('#sI').value).it; const tot = (o.price || 0) * (+$('#sP').value || 1) * (nightly ? +$('#sN').value || 1 : 1); $('#sT').textContent = price(tot); $('#sPay').hidden = !tot; };
   ['#sI', '#sP', '#sN'].forEach(s => $(s) && ($(s).oninput = upd)); upd();
   $('#sOk').onclick = async () => {
-    const b = await guard(() => API.book({ refId: $('#sI').value, persons: +$('#sP').value, nights: $('#sN') ? +$('#sN').value : 1, date: $('#sD')?.value }));
+    const b = await guard(() => API.book({ refId: $('#sI').value, persons: +$('#sP').value, nights: $('#sN') ? +$('#sN').value : 1, date: $('#sD')?.value, card: { number: $('#cNum').value, exp: $('#cExp').value, cvc: $('#cCvc').value } }));
     if (b) { S = await API.state(); render(); ticketsSheet(null, b.id); toast('✅ Réservation confirmée'); }
   };
 }
@@ -133,10 +134,9 @@ function ticketsSheet(kind, highlight) {
   const list = S.bookings.filter(b => !kinds || kinds.includes(b.kind));
   const title = kind === 'match' ? 'Mes Billets FIFA' : kind === 'transport' ? 'Mes Transports' : T('my_bookings');
   sheet(`<h3>${esc(title)} (${list.length})</h3><p class="sub">Présentez le QR code au contrôle.</p>
-    ${list.map(b => `<div class="li ${b.id === highlight ? 'flash' : ''}"><span class="qr">${qrSVG(b.qr)}</span><div class="grow"><b>${esc(b.title)}</b><span>${b.date} ${b.time || ''} • ${b.persons} pers.${b.seat ? ' • ' + b.seat : ''}</span><span>Réf. ${b.id} • ${price(b.total)}</span></div><button class="mini" data-c="${b.id}">✕</button></div>`).join('') || `<div class="empty">${T('empty')}</div>`}
-    <div class="acts" style="margin-top:10px">${kind !== 'transport' ? '<button class="btn-teal" id="buyM">Acheter un billet de match</button>' : ''}${kind !== 'match' ? '<button class="btn-ghost" id="buyT">Réserver un transport</button>' : ''}</div>`);
+    ${list.map(b => `<div class="li ${b.id === highlight ? 'flash' : ''}"><span class="qr">${qrSVG(b.qr)}</span><div class="grow"><b>${esc(b.title)}</b><span>${b.date} ${b.time || ''} • ${b.persons} pers.${b.seat ? ' • ' + b.seat : ''}</span><span>Réf. ${b.id} • ${price(b.total)}${b.payment ? ` • 💳 ${b.payment.last4}` : ''}</span></div><button class="mini" data-c="${b.id}">✕</button></div>`).join('') || `<div class="empty">${T('empty')}</div>`}
+    <div class="acts" style="margin-top:10px">${kind !== 'transport' ? `<a class="btn-teal" id="buyM" href="${S.catalog.fifaTickets.url}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">🎟 ${S.catalog.fifaTickets.label}</a>` : ''}${kind !== 'match' ? '<button class="btn-ghost" id="buyT">Réserver un transport</button>' : ''}</div>`);
   $$('[data-c]').forEach(b => b.onclick = async () => { if (!confirm('Annuler cette réservation ?')) return; await guard(() => API.cancel(b.dataset.c), 'Réservation annulée'); S = await API.state(); render(); ticketsSheet(kind); });
-  $('#buyM') && ($('#buyM').onclick = () => bookSheet('M1'));
   $('#buyT') && ($('#buyT').onclick = () => bookSheet('T1'));
 }
 function sosSheet() {

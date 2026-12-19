@@ -163,14 +163,21 @@ function detail(refId) {
     : kind === 'transport' ? `${it.operator} • ${it.from} → ${it.to}<br>Départ ${it.depart} • durée ${it.duration} • ${price(it.price)}`
     : kind === 'fanzone' ? `${it.city} • ${it.desc} • accès libre`
     : `${it.type} • ${it.city} • ★ ${it.rating} • ${it.price} €${kind === 'stay' && !it.activity ? '/nuit' : ''}${it.desc ? '<br>' + esc(it.desc) : ''}`;
-  modal(`${img}<h2>${esc(kind === 'match' ? it.teams : it.name)}</h2><p class="sub">${info}</p>
-    <div class="btns"><button class="btn-ghost" id="dAdd">+ ${T('add_itin')}</button>${kind !== 'fanzone' ? `<button class="btn-teal" id="dBook">${T('book')}</button>` : ''}<button class="btn-ghost" id="dAsk">${icon('bot', 14)} Demander aux agents</button></div>`);
+  modal(`${img}<h2>${esc(kind === 'match' ? it.teams : it.name)}</h2><p class="sub">${info}</p>${kind === 'match' ? `<p class="sub" style="margin-top:-4px">Les billets de match sont vendus uniquement par la FIFA : vous serez redirigé vers la billetterie officielle.</p>` : ''}
+    <div class="btns"><button class="btn-ghost" id="dAdd">+ ${T('add_itin')}</button>${kind === 'match' ? `<a class="btn-teal" id="dFifa" href="${S.catalog.fifaTickets.url}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">🎟 ${S.catalog.fifaTickets.label}</a>` : kind !== 'fanzone' ? `<button class="btn-teal" id="dBook">${T('book')}</button>` : ''}<button class="btn-ghost" id="dAsk">${icon('bot', 14)} Demander aux agents</button></div>`);
   $('#dAdd').onclick = () => guard(() => API.addStep({ refId }), 'Ajouté à l’itinéraire ✓').then(closeModal);
   if ($('#dBook')) $('#dBook').onclick = () => bookModal(refId);
   $('#dAsk').onclick = () => { closeModal(); ask(`Donne-moi des infos et conseils pour ${titleOf(kind, it)}`); };
 }
+function payFields(p) {
+  const tests = (p && p.testCards || []).map(c => `${c.number} — ${c.note}`).join('<br>');
+  return `<div class="fld"><label>Carte bancaire <small>(${esc((p && p.label) || 'paiement sécurisé')})</small></label><input id="cNum" value="4242 4242 4242 4242" inputmode="numeric" autocomplete="off"></div>
+    <div class="row2"><div class="fld"><label>Expiration</label><input id="cExp" value="12/30" placeholder="MM/AA"></div><div class="fld"><label>CVC</label><input id="cCvc" value="123" inputmode="numeric"></div></div>
+    <p class="sub" style="font-size:11px;margin:0 0 8px">🔒 Mode test — cartes acceptées :<br>${tests}</p>`;
+}
+function readCard(sel) { const r = $(sel); return { number: r.querySelector('#cNum').value, exp: r.querySelector('#cExp').value, cvc: r.querySelector('#cCvc').value }; }
 function bookModal(refId) {
-  const kinds = { match: ['matches', 'Billet de match'], transport: ['transports', 'Transport / navette'], stay: ['stays', 'Hébergement / atelier'], place: ['places', 'Excursion terroir'] };
+  const kinds = { transport: ['transports', 'Transport / navette'], stay: ['stays', 'Hébergement / atelier'], place: ['places', 'Excursion terroir'] };
   const pre = refId ? find(refId) : null;
   modal(`<h2>${T('book')}</h2><p class="sub">La réservation est enregistrée, notifiée et synchronisée avec l'app mobile.</p>
     <div class="fld"><label>${T('type')}</label><select id="bKind">${Object.entries(kinds).map(([k, v]) => `<option value="${k}">${v[1]}</option>`).join('')}</select></div>
@@ -178,6 +185,7 @@ function bookModal(refId) {
     <div class="row2"><div class="fld"><label>${T('date')}</label><input type="date" id="bDate"></div><div class="fld"><label>${T('persons')}</label><input type="number" id="bPers" min="1" max="10" value="1"></div></div>
     <div class="fld" id="bNightsF"><label>${T('nights')}</label><input type="number" id="bNights" min="1" max="14" value="1"></div>
     <div class="total"><span>${T('total')}</span><b id="bTotal">0 €</b></div>
+    <div id="bPay">${payFields(S.payments)}</div>
     <div class="btns"><button class="btn-ghost" id="bCancel">${T('cancel')}</button><button class="btn-teal" id="bOk">${T('confirm')}</button></div>`);
   const fill = () => {
     const k = $('#bKind').value;
@@ -188,7 +196,9 @@ function bookModal(refId) {
     const nightly = f.kind === 'stay' && !f.it.activity;
     $('#bNightsF').hidden = !nightly;
     if (f.it.date && !$('#bDate').dataset.touched) $('#bDate').value = f.it.date;
-    $('#bTotal').textContent = price((f.it.price || 0) * (+$('#bPers').value || 1) * (nightly ? +$('#bNights').value || 1 : 1));
+    const tot = (f.it.price || 0) * (+$('#bPers').value || 1) * (nightly ? +$('#bNights').value || 1 : 1);
+    $('#bTotal').textContent = price(tot);
+    $('#bPay').hidden = !tot;
   };
   $('#bDate').value = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
   $('#bDate').oninput = () => ($('#bDate').dataset.touched = 1);
@@ -198,14 +208,14 @@ function bookModal(refId) {
   ['#bItem', '#bPers', '#bNights'].forEach(s => $(s).oninput = upd);
   $('#bCancel').onclick = closeModal;
   $('#bOk').onclick = async () => {
-    const b = await guard(() => API.book({ refId: $('#bItem').value, persons: +$('#bPers').value, nights: +$('#bNights').value, date: $('#bDate').value }));
+    const b = await guard(() => API.book({ refId: $('#bItem').value, persons: +$('#bPers').value, nights: +$('#bNights').value, date: $('#bDate').value, card: readCard('#bPay') }));
     if (b) { S = await API.state(); renderHeader(); renderKPIs(); renderCharts(); bookingsModal(b.id); toast('✅ Réservation confirmée — réf. ' + b.id); }
   };
 }
 function bookingsModal(highlight) {
   const list = S.bookings;
   const render = () => modal(`<h2>${T('my_bookings')} (${S.bookings.length})</h2><p class="sub">Billets avec QR code, synchronisés avec l'app mobile.</p>
-    ${S.bookings.map(b => `<div class="bk ${b.id === highlight ? 'flash' : ''}"><span class="qr">${qrSVG(b.qr)}</span><div class="grow"><b>${esc(b.title)}</b><span>${b.label} • ${b.date}${b.time ? ' ' + b.time : ''} • ${b.persons} pers.${b.nights > 1 ? ' • ' + b.nights + ' nuits' : ''}${b.seat ? ' • ' + b.seat : ''}</span><span>Réf. ${b.id} • ${price(b.total)} • ${b.status}</span></div><button class="mini red" data-cancel="${b.id}">${T('cancel')}</button></div>`).join('') || `<div class="empty">${T('empty')}</div>`}
+    ${S.bookings.map(b => `<div class="bk ${b.id === highlight ? 'flash' : ''}"><span class="qr">${qrSVG(b.qr)}</span><div class="grow"><b>${esc(b.title)}</b><span>${b.label} • ${b.date}${b.time ? ' ' + b.time : ''} • ${b.persons} pers.${b.nights > 1 ? ' • ' + b.nights + ' nuits' : ''}${b.seat ? ' • ' + b.seat : ''}</span><span>Réf. ${b.id} • ${price(b.total)} • ${b.status}${b.payment ? ` • 💳 ${b.payment.brand} •••• ${b.payment.last4}` : ''}</span></div><button class="mini red" data-cancel="${b.id}">${T('cancel')}</button></div>`).join('') || `<div class="empty">${T('empty')}</div>`}
     <div class="btns" style="margin-top:10px"><button class="btn-teal" id="newBk">+ Nouvelle réservation</button></div>`);
   render();
   $$('[data-cancel]').forEach(b => b.onclick = async () => { if (!confirm('Annuler cette réservation ?')) return; await guard(() => API.cancel(b.dataset.cancel), 'Réservation annulée'); S = await API.state(); bookingsModal(); });

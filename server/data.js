@@ -57,5 +57,7 @@ module.exports = {
     { label: 'Police (Maroc)', number: '19' }, { label: 'Gendarmerie Royale', number: '177' }, { label: 'SAMU / Ambulance (Maroc)', number: '141' },
     { label: 'Urgences Espagne', number: '112' }, { label: 'Urgences Portugal', number: '112' }, { label: 'Assistance Mundial 2030', number: '+212522002030' }
   ],
+  // Les billets de match sont vendus uniquement par la FIFA : l'application redirige, elle ne vend pas.
+  fifaTickets: { url: 'https://www.fifa.com/tickets', label: 'Billetterie officielle FIFA' },
   baseBookings: 2386
 };
