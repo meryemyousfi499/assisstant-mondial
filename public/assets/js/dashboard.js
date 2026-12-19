@@ -80,11 +80,9 @@ function renderNotifs() {
 }
 
 /* ---------- Assistant Yalla (chat) ---------- */
-const DOCK = matchMedia('(min-width:1360px)');
 function openChat(on) {
   $('#chatbox').hidden = !on;
-  document.body.classList.toggle('chat-docked', on && DOCK.matches);
-  $('#fab').hidden = on && DOCK.matches;
+  $('#fab').hidden = false;
   if (on) { $('#fabDot').hidden = true; $('#feed').scrollTop = 1e9; setTimeout(() => $('#askIn').focus(), 50); }
 }
 async function ask(text) {
@@ -277,8 +275,6 @@ async function locate(m) {
   try { await refresh(); } catch { $('#feed').innerHTML = '<div class="bub ai">⚠️ Serveur injoignable. Lancez « node server.js » puis rechargez.</div>'; return; }
   addCatalogLayers(map, S.catalog).match.addTo(map);
   initYalla();
-  if (DOCK.matches && !sessionStorage.getItem('chatClosed')) openChat(true);
-  DOCK.addEventListener('change', () => openChat(!$('#chatbox').hidden));
 
   // Temps réel
   let rTimer;
@@ -328,7 +324,7 @@ async function locate(m) {
 
   // Orchestrateur
   $('#fab').onclick = () => openChat($('#chatbox').hidden);
-  $('#chatClose').onclick = () => { try { sessionStorage.setItem('chatClosed', '1'); } catch {} openChat(false); };
+  $('#chatClose').onclick = () => openChat(false);
   $('#ask').onsubmit = e => { e.preventDefault(); const v = $('#askIn').value.trim(); if (v) { ask(v); $('#askIn').value = ''; } };
   $('#book').onclick = () => bookModal();
   $('#modalX').onclick = closeModal;
