@@ -2,70 +2,111 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6a2517">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <script src="assets/js/theme-init.js"></script>
-<title>Mundial 2030 & Terroir — Vitrine</title>
+<title>mundial2030 — L'assistant touristique de la Coupe du Monde 2030</title>
+<meta name="description" content="Votre compagnon intelligent pour la Coupe du Monde 2030 au Maroc, en Espagne et au Portugal : matchs, transports, séjours, terroir.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/theme.css">
 <style>
-  :root{--bg:#f7f2e8}
-  *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%;overflow:hidden}
-  body{background:var(--bg);font-family:Inter,system-ui,sans-serif;display:grid;place-items:center}
-  /* Motif zellige discret */
-  body:before{content:'';position:fixed;inset:0;opacity:.5;pointer-events:none;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120' fill='none' stroke='%23e6dcc6' stroke-width='1'%3E%3Cg transform='translate(60 60)'%3E%3Crect x='-30' y='-30' width='60' height='60'/%3E%3Crect x='-30' y='-30' width='60' height='60' transform='rotate(45)'/%3E%3Ccircle r='16'/%3E%3C/g%3E%3C/svg%3E");
-    -webkit-mask-image:radial-gradient(ellipse at center,transparent 45%,#000 85%);mask-image:radial-gradient(ellipse at center,transparent 45%,#000 85%)}
-  .stage{position:relative;width:1344px;height:756px;transform-origin:center;flex:none}
-  .browser{position:absolute;left:58px;top:85px;width:907px;height:587px;border-radius:12px;background:#fff;box-shadow:0 2px 6px rgba(60,40,10,.08),0 24px 50px rgba(60,40,10,.14);overflow:hidden;border:1px solid #e6dfd0}
-  .bar{height:38px;display:flex;align-items:center;gap:14px;padding:0 14px;background:#f6f4f0;border-bottom:1px solid #e8e3d9}
-  .dots{display:flex;gap:7px}.dots i{width:11px;height:11px;border-radius:50%;background:#ff5f57}.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
-  .bar svg{color:#8a857a}
-  .url{flex:1;max-width:355px;margin:0 auto;height:22px;border-radius:6px;background:#ebe8e2}
-  .bview{position:relative;height:549px;overflow:hidden}
-  iframe{border:0;display:block;transform-origin:0 0;background:#fff}
-  .phone{position:absolute;background:#1d1d1f;padding:8px;box-shadow:0 0 0 1.5px #48484a,0 30px 50px rgba(40,30,10,.28)}
-  .phone .scr{position:relative;width:100%;height:100%;overflow:hidden;background:#fff}
-  .p2{left:1009px;top:84px;width:275px;height:588px;border-radius:44px}.p2 .scr{border-radius:37px}
-  .p1{left:833px;top:218px;width:224px;height:490px;border-radius:38px;z-index:2}.p1 .scr{border-radius:31px}
-  .hint{position:fixed;bottom:10px;left:0;right:0;text-align:center;font-size:12px;color:#8a8270}
-  .hint a{color:#2f6f6a;font-weight:600;text-decoration:none;margin:0 6px}
+html,body{height:auto;overflow:auto}
+body{background:#f8f1e5;color:#2b1a14;font-family:Inter,system-ui,sans-serif}
+.nav{position:fixed;z-index:50;top:12px;left:14px;right:14px;height:60px;background:#fdf1d3;border-radius:34px;box-shadow:0 8px 26px rgba(40,15,5,.25);display:flex;align-items:center;gap:12px;padding:0 12px 0 10px}
+.nav a.brand{display:flex;align-items:center;gap:9px;color:#2b1a14;text-decoration:none}
+.nav .brand svg{width:38px;height:38px}.nav .brand b{display:block;font-size:17px;line-height:1.05}.nav .brand span{display:block;font-size:11px;color:#8a7664}
+.links{display:flex;flex:1;justify-content:center;gap:2px}
+.links a{padding:8px 12px;border-radius:20px;font-size:13px;font-weight:500;color:#2b1a14;text-decoration:none;white-space:nowrap}.links a:hover{background:rgba(120,70,30,.1)}
+.nav .r{display:flex;gap:8px;align-items:center;margin-left:auto}
+.pill{display:inline-flex;align-items:center;border-radius:24px;padding:7px 16px;font-size:12px;line-height:1.15;font-weight:600;text-decoration:none;color:#2b1a14;text-align:center}
+.pill.dl{background:rgba(190,140,70,.22);font-weight:500}.pill.out{border:1.5px solid #2b1a14}.pill.out:hover{background:#2b1a14;color:#fffaf2}
+.burger{display:none;width:36px;height:36px;border-radius:50%;place-items:center}
+.hero{position:relative;min-height:min(100vh,760px);margin:0 0 0;border-radius:0 0 56px 56px;overflow:hidden;color:#fff;display:flex;align-items:center;padding:110px 6vw 60px;
+  background:linear-gradient(100deg,rgba(78,24,12,.93) 0%,rgba(98,34,18,.80) 40%,rgba(120,50,22,.35) 72%,rgba(120,50,22,.15) 100%),url(assets/img/ourika.jpg) center/cover}
+.hero::before{content:'';position:absolute;inset:0;opacity:.5;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23f2cf8a' stroke-opacity='.22' stroke-width='1'%3E%3Cpath d='M32 4l6.500 15 15-6.500L47 28l15 4-15 4 6.500 15-15-6.500L32 60l-4-15-15 6.500L19.500 36 4 32l15.500-4L13 13l15 6.500z'/%3E%3Ccircle cx='32' cy='32' r='6.500'/%3E%3C/g%3E%3C/svg%3E")}
+.arch{position:absolute;right:-3%;bottom:-2px;height:112%;opacity:.28;pointer-events:none}
+.hero-in{position:relative;z-index:2;max-width:640px}
+.eyebrow{font-family:'Cormorant Garamond',Georgia,serif;font-weight:700;font-size:clamp(26px,3.2vw,42px);letter-spacing:.04em;text-transform:uppercase;color:#f7dba0}
+h1{font-family:'Cormorant Garamond',Georgia,serif;font-weight:700;font-size:clamp(46px,7.4vw,104px);line-height:.95;text-transform:uppercase;letter-spacing:.01em;background:linear-gradient(180deg,#fff1cf,#e6b667);-webkit-background-clip:text;background-clip:text;color:transparent;margin:2px 0 4px}
+h2.sub{font-family:'Cormorant Garamond',Georgia,serif;font-weight:700;font-size:clamp(26px,3.6vw,50px);text-transform:uppercase;color:#f7dba0;letter-spacing:.03em;margin-bottom:16px}
+.lead{font-size:clamp(15px,1.5vw,19px);color:#fbefe0;margin-bottom:22px}
+.ask{display:flex;align-items:center;gap:10px;background:#fffaf2;border-radius:40px;padding:7px 7px 7px 20px;max-width:640px;box-shadow:0 14px 34px rgba(30,10,5,.35)}
+.ask svg{flex:none;color:#2b1a14}.ask input{flex:1;border:0;outline:0;background:none;font:inherit;font-size:15px;color:#2b1a14;min-width:0;padding:10px 0}
+.ask button{background:#6a2517;color:#fff;border-radius:30px;padding:12px 20px;font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center;white-space:nowrap}.ask button:hover{background:#4e1a10}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;max-width:660px}
+.chips a{background:rgba(70,25,12,.55);border:1px solid rgba(247,219,160,.4);color:#fff;border-radius:22px;padding:9px 16px;font-size:13px;text-decoration:none;backdrop-filter:blur(6px)}.chips a:hover{background:rgba(247,219,160,.28)}
+.phone{position:absolute;z-index:3;right:6vw;top:50%;transform:translateY(-46%) rotate(4deg);width:min(300px,26vw);background:#17110d;border-radius:42px;padding:11px;box-shadow:0 30px 70px rgba(0,0,0,.5)}
+.phone .scr{background:#fbf3e6;border-radius:32px;overflow:hidden;color:#2b1a14;font-size:12px}
+.phone .hd{background:linear-gradient(135deg,#c9962f,#94531f);color:#fff;padding:22px 16px 12px;font-weight:600}.phone .hd small{display:block;font-weight:400;opacity:.9}
+.phone .bd{padding:12px;display:flex;flex-direction:column;gap:8px}
+.b{border-radius:14px;padding:8px 10px;max-width:90%;line-height:1.35}.b.ai{background:#f1e3cc;align-self:flex-start}.b.me{background:#7a2e1e;color:#fff;align-self:flex-end}
+.pc{border:1px solid #e6d6bb;border-radius:12px;background:#fffaf2;display:flex;gap:8px;padding:7px;align-items:center}.pc img{width:44px;height:44px;border-radius:8px;object-fit:cover}.pc b{display:block;font-size:11.5px}.pc span{color:#8a7664;font-size:10.5px}
+.ball{position:absolute;z-index:4;right:calc(6vw - 40px);bottom:60px;width:min(110px,10vw);filter:drop-shadow(0 12px 18px rgba(0,0,0,.45))}
+.sec{padding:64px 6vw;max-width:1200px;margin:auto}
+.sec h3{font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(28px,3.4vw,42px);margin-bottom:6px}.sec p.t{color:#8a7664;margin-bottom:26px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.tile{border:1.5px solid #c28a72;border-radius:18px;background:#fffaf2;padding:20px;text-decoration:none;color:inherit;display:block;transition:transform .15s,box-shadow .15s}.tile:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(80,40,20,.14)}
+.tile i{font-style:normal;font-size:26px;display:block;margin-bottom:8px}.tile b{display:block;font-size:16px;margin-bottom:4px}.tile span{font-size:13px;color:#6b5646}
+.cta{text-align:center;padding:10px 6vw 70px}.cta a{display:inline-block;margin:6px;background:#6a2517;color:#fff;padding:14px 26px;border-radius:30px;font-weight:600;text-decoration:none}.cta a.o{background:none;border:1.5px solid #6a2517;color:#6a2517}
+footer{text-align:center;color:#8a7664;font-size:12px;padding:0 20px 30px}
+:root[data-theme=dark] body{background:#17110d;color:#f1e6d6}:root[data-theme=dark] .tile{background:#1f1712;border-color:#7a4a38}:root[data-theme=dark] .tile span,:root[data-theme=dark] .sec p.t{color:#a8957f}
+@media (max-width:1100px){.links{display:none}.burger{display:grid}.phone,.ball{display:none}.pill.out{display:none}}
+@media (max-width:640px){.pill.dl{display:none}.hero{padding:96px 22px 44px;border-radius:0 0 36px 36px}.ask button span{display:none}}
 </style>
 </head>
 <body>
-<div class="stage" id="stage">
-  <div class="browser">
-    <div class="bar">
-      <span class="dots"><i></i><i></i><i></i></span>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" opacity=".5"><path d="m9 18 6-6-6-6"/></svg>
-      <div class="url"></div>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></svg>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>
+<header class="nav">
+  <a class="brand" href="index.html"><svg id="lg" viewBox="0 0 48 48" fill="none" stroke="#b8862b" stroke-width="1.6"><path d="M24 3l5 11 11-5-5 11 11 4-11 4 5 11-11-5-5 11-5-11-11 5 5-11-11-4 11-4-5-11 11 5z"/><circle cx="24" cy="24" r="6"/></svg><div><b>mundial2030</b><span>assistant touristique</span></div></a>
+  <nav class="links" aria-label="Services"><a href="dashboard.html?open=stay">Séjours</a><a href="dashboard.html?open=transport">Transports</a><a href="dashboard.html?open=food">Restauration</a><a href="dashboard.html?open=activity">Activités</a><a href="dashboard.html?open=event">Événements</a><a href="dashboard.html?open=trip">Voyages</a></nav>
+  <div class="r"><a class="pill dl" href="mobile.html">Télécharger<br>l’application</a><a class="pill" href="account.html?next=dashboard.html">Se connecter</a><a class="pill out" href="dashboard.html">Ouvrir le tableau<br>de bord</a></div>
+</header>
+
+<section class="hero">
+  <svg class="arch" viewBox="0 0 400 600" fill="none" stroke="#f2cf8a" stroke-width="3" aria-hidden="true"><path d="M20 600V230C20 110 100 30 200 30s180 80 180 200v370"/><path d="M60 600V240C60 140 120 70 200 70s140 70 140 170v360" opacity=".6"/><path d="M100 600V250C100 170 140 110 200 110s100 60 100 140v350" opacity=".35"/></svg>
+  <div class="hero-in">
+    <div class="eyebrow">Découvrez</div>
+    <h1>Mundial 2030</h1>
+    <h2 class="sub">L’assistant touristique</h2>
+    <p class="lead">Votre compagnon intelligent pour la Coupe du Monde au Maroc, en Espagne et au Portugal.</p>
+    <form class="ask" id="f" role="search">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" placeholder="Où voulez-vous aller au Maroc ? (Marrakech, Stades 2030, Médinas…)" aria-label="Votre question pour Yalla" maxlength="300" autocomplete="off">
+      <button><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.300L21 10l-6.800 1.700L12 18l-2.200-6.300L3 10l6.800-1.700z"/></svg><span>Discuter avec l’IA</span></button>
+    </form>
+    <div class="chips">
+      <a href="dashboard.html?ask=Quels%20matchs%20et%20stades%20en%202030%20%3F">⚽ Stades &amp; Matchs</a>
+      <a href="dashboard.html?ask=Que%20visiter%20%C3%A0%20Marrakech%20%3F">🕌 Culture &amp; Patrimoine</a>
+      <a href="dashboard.html?open=food">🍲 Gastronomie</a>
+      <a href="dashboard.html?open=trip">🗺 Itinéraires</a>
     </div>
-    <div class="bview"><iframe data-w="1280" src="dashboard.html" title="Tableau de bord"></iframe></div>
   </div>
-  <div class="phone p2"><div class="scr"><iframe data-w="390" src="mobile.html?embed&tab=assistant" title="Assistant IA"></iframe></div></div>
-  <div class="phone p1"><div class="scr"><iframe data-w="390" src="mobile.html?embed&tab=home" title="Accueil"></iframe></div></div>
-</div>
-<p class="hint">Ouvrir en plein écran : <a href="dashboard.html">Tableau de bord web</a> · <a href="mobile.html">Application mobile</a></p>
+  <div class="phone" aria-hidden="true"><div class="scr"><div class="hd">Yalla<small>Assistant mundial2030</small></div><div class="bd">
+    <div class="b ai">Bienvenue au Maroc ! Que souhaitez-vous découvrir aujourd’hui ?</div>
+    <div class="b me">Un trajet pour aller au stade</div>
+    <div class="b ai">Voici une option confortable :</div>
+    <div class="pc"><img src="assets/img/atelier.jpg" alt=""><div><b>Train Al Atlas</b><span>Casablanca → Marrakech • 09h00</span></div></div>
+    <div class="pc"><img src="assets/img/ecolodge.jpg" alt=""><div><b>Éco-Lodge de l’Atlas</b><span>Imlil • ★ 4,9 • 85 €/nuit</span></div></div>
+  </div></div></div>
+  <svg class="ball" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#fff6e4" stroke="#c9962f" stroke-width="3"/><path d="M50 22l15 11-6 17H41l-6-17z" fill="#8c3b25"/><path d="M35 33L18 40M65 33l17 7M41 50l-9 18M59 50l9 18M50 22V6M32 68l18 8 18-8" stroke="#8c3b25" stroke-width="3" fill="none"/></svg>
+</section>
+
+<section class="sec">
+  <h3>Tout votre voyage, au même endroit</h3><p class="t">Yalla réunit matchs, transports, séjours et terroir — et vous guide pas à pas.</p>
+  <div class="grid">
+    <a class="tile" href="dashboard.html?open=stay"><i>🛏</i><b>Séjours</b><span>Riads, hôtels et éco-lodges près des stades et des villages du terroir.</span></a>
+    <a class="tile" href="dashboard.html?open=transport"><i>🚆</i><b>Transports</b><span>TGV, trains, bus et navettes : réservez avec QR code.</span></a>
+    <a class="tile" href="dashboard.html?open=event"><i>🎟</i><b>Matchs &amp; Fan Zones</b><span>Redirection vers la billetterie officielle FIFA et accès aux Fan Zones.</span></a>
+    <a class="tile" href="dashboard.html?open=activity"><i>🌿</i><b>Activités &amp; terroir</b><span>Excursions, coopératives et rencontres chez l’habitant.</span></a>
+  </div>
+</section>
+<div class="cta"><a href="dashboard.html">Ouvrir le tableau de bord</a><a class="o" href="mobile.html">Application mobile</a><a class="o" href="vitrine.html">Aperçu web + mobile</a></div>
+<footer>Mundial 2030 &amp; Terroir • Maroc • Espagne • Portugal — Yalla est une IA : elle peut se tromper.</footer>
 <script>
-  // Mise à l'échelle des iframes dans leurs cadres, puis de la scène entière à la fenêtre
-  function fit() {
-    document.querySelectorAll('iframe').forEach(f => {
-      const box = f.parentElement, s = box.clientWidth / +f.dataset.w;
-      f.style.width = f.dataset.w + 'px';
-      f.style.height = box.clientHeight / s + 'px';
-      f.style.transform = `scale(${s})`;
-    });
-    const k = Math.min(innerWidth / 1344, (innerHeight - 24) / 756);
-    document.getElementById('stage').style.transform = `scale(${k})`;
-  }
-  addEventListener('resize', fit); fit();
+document.getElementById('f').addEventListener('submit', e => { e.preventDefault(); const v = document.getElementById('q').value.trim(); location.href = 'dashboard.html' + (v ? '?ask=' + encodeURIComponent(v) : '?ask=' + encodeURIComponent('Bonjour Yalla')); });
 </script>
 <script src="assets/js/pwa.js"></script>
 </body>

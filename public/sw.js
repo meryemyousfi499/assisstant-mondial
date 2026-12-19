@@ -1,10 +1,10 @@
 /* Service worker — Mundial 2030 & Terroir : application installable + itinéraire hors connexion */
-const V = 'v1';
+const V = 'v2';
 const STATIC = `mundial-static-${V}`, API = `mundial-api-${V}`, TILES = `mundial-tiles-${V}`;
 const SHELL = ['/mobile.html', '/dashboard.html', '/account.html', '/index.html', '/manifest.webmanifest',
-  '/assets/css/theme.css', '/assets/css/dashboard.css', '/assets/css/mobile.css', '/assets/css/yalla.css',
+  '/assets/css/theme.css', '/assets/css/dashboard.css', '/assets/css/mobile.css', '/assets/css/yalla.css', '/assets/css/shell.css', '/assets/css/finder.css', '/vitrine.html',
   '/assets/js/theme-init.js', '/assets/js/pwa.js', '/assets/js/account.js', '/assets/js/api.js', '/assets/js/i18n.js', '/assets/js/icons.js', '/assets/js/yalla.js',
-  '/assets/js/dashboard.js', '/assets/js/mobile.js', '/assets/js/mapkit.js', '/assets/js/countries.js',
+  '/assets/js/dashboard.js', '/assets/js/finder.js', '/assets/js/mobile.js', '/assets/js/mapkit.js', '/assets/js/countries.js',
   '/assets/vendor/leaflet/leaflet.js', '/assets/vendor/leaflet/leaflet.css', '/assets/vendor/qrcode.js',
   '/assets/icons/icon-192.png', '/assets/icons/icon-512.png', '/assets/img/avatar.jpg'];
 // Données personnelles consultables hors connexion (dernier état connu)

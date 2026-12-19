@@ -29,6 +29,7 @@ function renderHeader() {
   $('#bookCount').textContent = S.stats.totalBookings.toLocaleString('fr-FR');
   $('#meName').textContent = S.user.name;
   document.querySelector('.me span').textContent = S.account ? S.account.email : 'Invité';
+  $('#acctName').textContent = S.account ? S.user.first : (I18N.lang === 'fr' ? 'Invité' : 'Guest'); $('#acctIni').textContent = (S.user.first || 'I')[0].toUpperCase();
   $('#langLbl').textContent = I18N.lang.toUpperCase();
 }
 function renderKPIs() {
@@ -79,9 +80,11 @@ function renderNotifs() {
 }
 
 /* ---------- Assistant Yalla (chat) ---------- */
+const DOCK = matchMedia('(min-width:1360px)');
 function openChat(on) {
   $('#chatbox').hidden = !on;
-  $('#fab').hidden = false;
+  document.body.classList.toggle('chat-docked', on && DOCK.matches);
+  $('#fab').hidden = on && DOCK.matches;
   if (on) { $('#fabDot').hidden = true; $('#feed').scrollTop = 1e9; setTimeout(() => $('#askIn').focus(), 50); }
 }
 async function ask(text) {
@@ -130,7 +133,7 @@ function payFields(p) {
     <p class="sub" style="font-size:11px;margin:0 0 8px">🔒 Mode test — cartes acceptées :<br>${tests}</p>`;
 }
 function readCard(sel) { const r = $(sel); return { number: r.querySelector('#cNum').value, exp: r.querySelector('#cExp').value, cvc: r.querySelector('#cCvc').value }; }
-function bookModal(refId) {
+function bookModal(refId, opts = {}) {
   const kinds = { transport: ['transports', 'Transport / navette'], stay: ['stays', 'Hébergement / atelier'], place: ['places', 'Excursion terroir'] };
   const pre = refId ? find(refId) : null;
   modal(`<h2>${T('book')}</h2><p class="sub">La réservation est enregistrée, notifiée et synchronisée avec l'app mobile.</p>
@@ -157,6 +160,9 @@ function bookModal(refId) {
   $('#bDate').value = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
   $('#bDate').oninput = () => ($('#bDate').dataset.touched = 1);
   if (pre && pre.kind !== 'fanzone') { $('#bKind').value = pre.kind; fill(); $('#bItem').value = refId; } else fill();
+  if (opts.date) { $('#bDate').value = opts.date; $('#bDate').dataset.touched = 1; }
+  if (opts.persons) $('#bPers').value = opts.persons;
+  if (opts.nights) $('#bNights').value = opts.nights;
   upd();
   $('#bKind').onchange = () => { fill(); upd(); };
   ['#bItem', '#bPers', '#bNights'].forEach(s => $(s).oninput = upd);
@@ -271,6 +277,8 @@ async function locate(m) {
   try { await refresh(); } catch { $('#feed').innerHTML = '<div class="bub ai">⚠️ Serveur injoignable. Lancez « node server.js » puis rechargez.</div>'; return; }
   addCatalogLayers(map, S.catalog).match.addTo(map);
   initYalla();
+  if (DOCK.matches && !sessionStorage.getItem('chatClosed')) openChat(true);
+  DOCK.addEventListener('change', () => openChat(!$('#chatbox').hidden));
 
   // Temps réel
   let rTimer;
@@ -320,7 +328,7 @@ async function locate(m) {
 
   // Orchestrateur
   $('#fab').onclick = () => openChat($('#chatbox').hidden);
-  $('#chatClose').onclick = () => openChat(false);
+  $('#chatClose').onclick = () => { try { sessionStorage.setItem('chatClosed', '1'); } catch {} openChat(false); };
   $('#ask').onsubmit = e => { e.preventDefault(); const v = $('#askIn').value.trim(); if (v) { ask(v); $('#askIn').value = ''; } };
   $('#book').onclick = () => bookModal();
   $('#modalX').onclick = closeModal;
