@@ -30,12 +30,34 @@ const readBody = req => new Promise(ok => { let b = ''; req.on('data', c => (b +
 
 // Routes API : [méthode, motif, handler(req, params, body, url)]
 const routes = [
-  ['GET', /^\/api\/state$/, async () => ({ user: store.db.user, catalog, bookings: store.db.bookings, itinerary: store.db.itinerary, notifications: store.db.notifications, incidents: store.db.incidents, stats: tools.stats(), agents: agentsStatus(), provider: llm.provider(), payments: payments.info() })],
-  ['GET', /^\/api\/agents$/, async () => agentsStatus()],
-  ['GET', /^\/api\/logs$/, async () => store.db.logs.slice(0, 60)],
+  ['GET', /^\/api\/state$/, async () => ({ user: store.db.user, catalog, bookings: store.db.bookings, itinerary: store.db.itinerary, notifications: store.db.notifications, incidents: store.db.incidents, stats: tools.stats(), payments: payments.info(), assistant: { name: 'Yalla' } })],
   ['GET', /^\/api\/search$/, async (r, p, b, url) => tools.search(url.searchParams.get('q') || '')],
   ['GET', /^\/api\/weather$/, async (r, p, b, url) => tools.weather(url.searchParams.get('city') || store.db.user.city)],
   ['GET', /^\/api\/stats$/, async () => tools.stats()],
+  // Avis sur une réponse (pouce haut / bas)
+  ['POST', /^\/api\/feedback$/, async (r, p, b) => {
+    if (!['up', 'down'].includes(b.rating) || !b.messageId) throw new Error('avis invalide');
+    const list = (store.db.feedback ||= []);
+    const prev = list.find(f => f.messageId === b.messageId);
+    const f = prev || { id: store.uid('FB'), messageId: String(b.messageId).slice(0, 40), at: store.now() };
+    Object.assign(f, { rating: b.rating, question: String(b.question || '').slice(0, 300), reply: String(b.reply || '').slice(0, 600), comment: String(b.comment || '').slice(0, 300) });
+    if (!prev) list.unshift(f);
+    store.db.feedback = list.slice(0, 500); store.save();
+    return { ok: true };
+  }],
+  // « Parler à un conseiller » : demande de rappel transmise à l'équipe
+  ['POST', /^\/api\/advisor$/, async (r, p, b) => {
+    const list = (store.db.advisorRequests ||= []);
+    const hist = (store.db.chats[b.sessionId] || []).slice(-6);
+    const req = { id: store.uid('CONS'), at: store.now(), status: 'ouvert', name: store.db.user.name, contact: String(b.contact || '').slice(0, 80), message: String(b.message || 'Demande de rappel').slice(0, 400), transcript: hist };
+    list.unshift(req); store.db.advisorRequests = list.slice(0, 200);
+    store.notify(`Un conseiller Yalla vous contactera très vite (demande ${req.id}).`);
+    store.save();
+    return { ok: true, id: req.id };
+  }],
+  // Console d'administration (équipe uniquement)
+  ['GET', /^\/api\/admin\/overview$/, async (r) => { requireAdmin(r); return adminOverview(); }],
+  ['POST', /^\/api\/admin\/advisor\/([\w-]+)\/close$/, async (r, [id]) => { requireAdmin(r); const q = (store.db.advisorRequests || []).find(x => x.id === id); if (q) { q.status = 'traité'; store.save(); } return q || {}; }],
   ['POST', /^\/api\/chat$/, async (r, p, b) => { if (!b.message) throw Object.assign(new Error('message requis'), { code: 400 }); return orchestrate(b); }],
   ['GET', /^\/api\/bookings$/, async () => store.db.bookings],
   ['POST', /^\/api\/bookings$/, async (r, p, b) => tools.createBooking({ ...b, by: 'Voyageur' })],
@@ -55,6 +77,26 @@ const routes = [
   ['POST', /^\/api\/reset$/, async () => { store.reset(); return { ok: true }; }]
 ];
 
+// Accès admin : clé ADMIN_KEY (en-tête x-admin-key) ; sans clé configurée, uniquement depuis la machine locale
+const isLoopback = a => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(a);
+function isAdmin(req, url) {
+  const key = process.env.ADMIN_KEY;
+  if (!key) return isLoopback(req.socket.remoteAddress) && !req.headers['x-forwarded-for'];
+  const given = req.headers['x-admin-key'] || (url && url.searchParams.get('key')) || '';
+  return given.length === key.length && require('crypto').timingSafeEqual(Buffer.from(given), Buffer.from(key));
+}
+function requireAdmin(req) { if (!isAdmin(req, new URL(req.url, 'http://x'))) throw Object.assign(new Error('Accès réservé à l’équipe'), { code: 403 }); }
+function adminOverview() {
+  const fb = store.db.feedback || [], bk = store.db.bookings;
+  return {
+    provider: llm.provider(), agents: agentsStatus(), logs: store.db.logs.slice(0, 80),
+    feedback: { up: fb.filter(f => f.rating === 'up').length, down: fb.filter(f => f.rating === 'down').length, recent: fb.slice(0, 30) },
+    advisor: (store.db.advisorRequests || []).slice(0, 50),
+    business: { model: 'commissions', rate: parseFloat(process.env.COMMISSION_RATE ?? '0.08'), bookings: bk.length, revenue: bk.reduce((s, b) => s + (b.total || 0), 0), commission: Math.round(bk.reduce((s, b) => s + (b.commission || 0), 0) * 100) / 100 },
+    incidents: store.db.incidents.length
+  };
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
 
@@ -62,7 +104,8 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/events') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
     res.write('retry: 2000\n\n');
-    const on = e => res.write(`data: ${JSON.stringify(e)}\n\n`);
+    const admin = isAdmin(req, url);
+    const on = e => { if (e.scope === 'agent' && !admin) return; res.write(`data: ${JSON.stringify(e)}\n\n`); };
     const ping = setInterval(() => res.write(': ping\n\n'), 20000);
     bus.on('change', on);
     req.on('close', () => { bus.off('change', on); clearInterval(ping); });

@@ -63,8 +63,6 @@ function render() {
   $$('#minis [data-ref]').forEach(d => d.onclick = () => detail(d.dataset.ref));
 
   // Assistant : cartes alimentées par les vraies réservations
-  $('#nActive').textContent = S.agents.length - 1;
-  $('#engineM').textContent = S.provider.label;
   const t = tr[0];
   $('#ticketCard').className = 'mcard ticketc' + (t ? '' : ' empty');
   $('#ticketCard').innerHTML = t
@@ -140,7 +138,7 @@ function ticketsSheet(kind, highlight) {
   $('#buyT') && ($('#buyT').onclick = () => bookSheet('T1'));
 }
 function sosSheet() {
-  sheet(`<h3>🚨 Assistance 24/7</h3><p class="sub">Appel direct ou alerte transmise à l'Agent Urgence.</p>
+  sheet(`<h3>🚨 Assistance 24/7</h3><p class="sub">Appel direct ou alerte transmise à notre équipe d’assistance.</p>
     ${S.catalog.emergency.map(n => `<a class="li" href="tel:${n.number}" style="color:inherit;text-decoration:none"><span class="tile-ic t-red">${icon('phone', 18)}</span><div class="grow"><b>${n.label}</b><span>${n.number}</span></div></a>`).join('')}
     <div class="fld" style="margin-top:12px"><label>Catégorie</label><select id="xC"><option value="perte">Perte d'objet / papiers</option><option value="vol">Vol</option><option value="sante">Santé</option><option value="accident">Accident</option><option value="assistance">Autre</option></select></div>
     <div class="fld"><label>Description</label><textarea id="xD" rows="2"></textarea></div>
@@ -172,30 +170,12 @@ function itinAddSheet() {
   $('#aOk').onclick = () => guard(() => API.addStep({ refId: $('#aS').value }), 'Étape ajoutée ✓').then(closeSheet);
 }
 
-/* ---------- Chat avec les agents ---------- */
-function bubble(s, mine) {
-  const acts = (s.actions || []).map(a => a.ok ? `<span class="act">✓ ${a.type === 'book' ? 'Réservé • ' + a.booking.id : a.type === 'cancel' ? 'Annulé' : a.type === 'sos' ? 'Dossier ' + a.incident.id : 'Itinéraire mis à jour'}</span>` : `<span class="act err">✗ ${esc(a.error)}</span>`).join('');
-  return mine ? `<div class="bub me">${esc(s)}</div>` : `<div class="bub ai"><b>${esc(s.agent)}</b>${esc(s.message)}${acts}</div>`;
-}
+/* ---------- Assistant Yalla ---------- */
 async function send(text) {
   if (!text) return;
   tab('assistant');
-  const th = $('#thread'), sc = $('#aScroll');
-  th.insertAdjacentHTML('beforeend', bubble(text, true) + '<div class="typing" id="mTyping">Les agents travaillent…</div>');
-  sc.scrollTop = sc.scrollHeight;
   $('#mSend').disabled = true;
-  try {
-    const r = await API.chat(text, { source: 'mobile' });
-    $('#mTyping')?.remove();
-    for (const s of r.steps) {
-      await new Promise(z => setTimeout(z, 220));
-      th.insertAdjacentHTML('beforeend', bubble(s));
-      sc.scrollTop = sc.scrollHeight;
-    }
-    if (r.summary) th.insertAdjacentHTML('beforeend', `<div class="bub ai"><b>Orchestrateur</b>${esc(r.summary)}</div>`);
-    $('#orchMsg').textContent = r.summary || r.steps.at(-1).message;
-    sc.scrollTop = sc.scrollHeight;
-  } catch (e) { $('#mTyping')?.remove(); th.insertAdjacentHTML('beforeend', `<div class="bub ai">⚠️ ${esc(e.message)}</div>`); }
+  await Yalla.send(text);
   $('#mSend').disabled = false;
 }
 function bars(el, n) { el.innerHTML = Array.from({ length: n }, (_, i) => `<i style="height:${20 + Math.abs(Math.sin(i * 1.7)) * 70}%;animation-delay:${(i % 7) * .08}s"></i>`).join(''); }
@@ -226,13 +206,13 @@ async function loadWeather() { try { const w = await API.weather(); $('#weather'
   let rT;
   API.live(e => {
     if (e.scope === 'agent') return;
+    if (e.scope === 'chat') return Yalla.onEvent(e);
     if (e.scope === 'notifications' && e.notification) toast('🔔 ' + e.notification.text, 3200);
     clearTimeout(rT); rT = setTimeout(refresh, 150);
   });
 
-  const ex = ['Réserve une navette pour le stade', 'Réserve 2 nuits à l’éco-lodge', 'Ajoute Essaouira à mon itinéraire', 'Où regarder le match à Marrakech ?'];
-  $('#mchips').innerHTML = ex.map(x => `<button>${esc(x)}</button>`).join('');
-  $$('#mchips button').forEach(b => b.onclick = () => send(b.textContent));
+  Yalla.init({ feed: $('#thread'), scroller: $('#aScroll'), source: 'mobile', getState: () => S, onBook: bookSheet, onDetail: detail,
+    afterReply: r => { $('#orchMsg').textContent = (r.reply || '').split('\n')[0]; } });
 
   $$('[data-tab]').forEach(b => b.addEventListener('click', () => tab(b.dataset.tab)));
   $$('[data-go]').forEach(b => b.onclick = () => ({ tickets: () => ticketsSheet('match'), transports: () => ticketsSheet('transport'), sos: sosSheet })[b.dataset.go]());

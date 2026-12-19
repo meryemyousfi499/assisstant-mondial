@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="assets/css/theme.css">
 <link rel="stylesheet" href="assets/css/dashboard.css">
+<link rel="stylesheet" href="assets/css/yalla.css">
 </head>
 <body>
 <div class="app">
@@ -16,7 +17,7 @@
       <span id="logo"></span>
       <div>
         <h1>MUNDIAL 2030 &amp; TERROIR</h1>
-        <p data-i18n="subtitle">Assistant Touristique Multi-Agents — Maroc • Espagne • Portugal</p>
+        <p data-i18n="subtitle">Assistant de voyage Yalla — Maroc • Espagne • Portugal</p>
       </div>
     </div>
     <div class="search-wrap">
@@ -24,7 +25,6 @@
       <div class="dd search-dd" id="searchDD" hidden></div>
     </div>
     <div class="top-right">
-      <button class="sync" id="syncBtn" title="Supervision des agents"><span class="dot" id="syncDot"></span><b id="agentCount">6</b>&nbsp;<span data-i18n="synced">Agents Synchronisés</span></button>
       <div class="rel">
         <button class="lang" id="lang"><span id="langLbl">FR</span> <span data-ic="chevron" data-size="14"></span></button>
         <div class="dd menu" id="langDD" hidden>
@@ -52,7 +52,6 @@
     <nav id="nav">
       <a data-view="dashboard" class="on"><span data-ic="grid"></span><span data-i18n="nav_dash">Tableau de Bord</span></a>
       <a data-view="map"><span data-ic="map"></span><span data-i18n="nav_map">Carte Interactive 3D</span></a>
-      <a data-view="agents"><span data-ic="users"></span><span data-i18n="nav_agents">Supervision Multi-Agents</span></a>
       <a data-view="itineraries"><span data-ic="route"></span><span data-i18n="nav_itin">Itinéraires &amp; Terroir</span></a>
       <a data-view="transports"><span data-ic="bus"></span><span data-i18n="nav_tr">Transports &amp; Navettes</span></a>
       <a data-view="eco"><span data-ic="leaf"></span><span data-i18n="nav_eco">Écotourisme &amp;<br>Coopératives</span></a>
@@ -86,13 +85,13 @@
 
   <!-- Orchestrateur -->
   <aside class="orch" id="chatbox" hidden>
-    <div class="orch-h"><span class="bot" data-ic="bot" data-size="26"></span><div><b>Assistant IA</b><span><span class="dot" style="width:6px;height:6px;margin-right:4px"></span><span data-i18n="online">En ligne</span> • <em id="engine">…</em></span></div><button class="chat-x" id="chatClose" title="Réduire"><span data-ic="x" data-size="18"></span></button></div>
+    <div class="orch-h"><span class="bot" data-ic="bot" data-size="26"></span><div><b>Yalla</b><span><span class="dot" style="width:6px;height:6px;margin-right:4px"></span><span data-i18n="online">En ligne</span></span></div><button class="chat-x" id="chatClose" title="Réduire"><span data-ic="x" data-size="18"></span></button></div>
     <div class="feed" id="feed"></div>
-    <div class="chips" id="chips"></div>
     <div class="orch-f">
       <button class="btn-teal book" id="book"><span data-i18n="book">Réserver</span><br><small data-i18n="book2">(Billet, Navette, Lodge)</small></button>
       <div class="count"><b id="bookCount">2 386</b><span data-i18n="booked">réservations coordonnées</span></div>
       <form class="ask" id="ask"><input id="askIn" data-i18n-ph="ask" placeholder="Écrivez votre message..." autocomplete="off"><button id="askBtn"><span data-ic="send" data-size="15"></span></button></form>
+      <p class="ydisc">ⓘ Yalla est une IA : elle peut se tromper. Vérifiez les informations importantes.</p>
     </div>
   </aside>
 </div>
@@ -111,6 +110,7 @@
 <script src="assets/js/api.js"></script>
 <script src="assets/js/countries.js"></script>
 <script src="assets/js/mapkit.js"></script>
+<script src="assets/js/yalla.js"></script>
 <script src="assets/js/dashboard.js"></script>
 </body>
 </html>

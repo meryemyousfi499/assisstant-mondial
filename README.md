@@ -1,5 +1,5 @@
 # MUNDIAL 2030 & TERROIR — v2
-### Assistant touristique multi-agents — Coupe du Monde 2030 (Maroc • Espagne • Portugal) & tourisme régional
+### Yalla, assistant de voyage — Coupe du Monde 2030 (Maroc • Espagne • Portugal) & tourisme régional
 
 Application **fonctionnelle** : web + mobile + serveur + agents IA.
 Chaque bouton exécute une vraie action : les données sont enregistrées dans `data/db.json` et synchronisées **en temps réel** entre le tableau de bord web et l'app mobile.
@@ -131,3 +131,10 @@ mundial2030/
 - **Carte** : le fond en relief Esri nécessite Internet ; hors-ligne, un fond vectoriel local s'affiche.
 - **Géolocalisation et dictée vocale** : le navigateur demande l'autorisation, qui ne fonctionne que sur `localhost` ou en HTTPS.
 - Pour repartir de zéro : menu avatar → *Réinitialiser les données*, ou supprimez `data/db.json`.
+
+## Assistant Yalla et console d'administration
+
+- **Une seule voix** : les clients ne voient que « Yalla » (réponse unique, cartes visuelles billet / trajet / hébergement, suggestions selon le moment : avant le match, jour du match, urgence). Les modules internes restent invisibles.
+- Chaque réponse a 👍 / 👎 (stockés pour l'équipe) et « Parler à un conseiller » (demande de rappel).
+- **Console équipe** : `http://localhost:3000/admin.html` — commissions, avis, demandes de conseiller, supervision technique et journal. Sans `ADMIN_KEY`, accessible uniquement depuis la machine locale ; en production, définissez `ADMIN_KEY` (envoyée dans l'en-tête `x-admin-key`).
+- Modèle économique actif : commissions de réservation (`COMMISSION_RATE`, 8 % par défaut), visibles dans la console.

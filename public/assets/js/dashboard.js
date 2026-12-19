@@ -6,8 +6,6 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const TINT = { bot: 't-teal', ticket: 't-red', bus: 't-teal', leaf: 't-amber', bed: 't-gold', phone: 't-red', train: 't-teal', ball: 't-green', user: 't-teal' };
 let S = null, map, bigMap, view = 'dashboard';
-const rendered = new Set();       // étapes d'agents déjà affichées (runId+agentId)
-const pendingRuns = new Set();    // requêtes envoyées depuis ce poste
 
 /* ---------- Utilitaires UI ---------- */
 function toast(t, ms = 2600) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), ms); }
@@ -27,9 +25,6 @@ async function refresh() {
   if (view !== 'dashboard') renderView();
 }
 function renderHeader() {
-  $('#agentCount').textContent = S.agents.length;
-  $('#engine').textContent = S.provider.label;
-  $('#engine').title = S.provider.model;
   $('#bookCount').textContent = S.stats.totalBookings.toLocaleString('fr-FR');
   $('#meName').textContent = S.user.name;
   $('#langLbl').textContent = I18N.lang.toUpperCase();
@@ -81,65 +76,22 @@ function renderNotifs() {
   $('#readAll').onclick = e => { e.stopPropagation(); guard(API.readAll); };
 }
 
-/* ---------- Orchestrateur (chat temps réel) ---------- */
-function stepHTML(s, source) {
-  const acts = (s.actions || []).map(a => a.ok ? `<span class="act">✓ ${a.type === 'book' ? 'Réservation ' + a.booking.id : a.type === 'cancel' ? 'Annulation' : a.type === 'sos' ? 'Dossier ' + a.incident.id : 'Itinéraire mis à jour'}</span>` : `<span class="act err">✗ ${esc(a.error)}</span>`).join(' ');
-  return `<div class="bub ai">${esc(s.message)}${acts ? `<div>${acts}</div>` : ''}</div>`;
-}
-const runSource = {};
-function onAgentEvent(e) {
-  const s = e.step, feed = $('#feed');
-  if (s.phase === 'start') {
-    runSource[s.runId] = s.source;
-    if ($('#chatbox').hidden) $('#fabDot').hidden = false;
-    if (!pendingRuns.has(s.text)) feed.insertAdjacentHTML('beforeend', `<div class="bub me">${esc(s.text)}</div>`);
-    pendingRuns.delete(s.text);
-    showTyping(true);
-  } else if (s.phase === 'done') {
-    showTyping(false);
-    if (s.summary && !rendered.has(s.runId + 'sum')) { rendered.add(s.runId + 'sum'); feed.insertAdjacentHTML('beforeend', `<div class="bub ai">${esc(s.summary)}</div>`); }
-  } else {
-    const key = s.runId + s.agentId;
-    if (rendered.has(key)) return;
-    rendered.add(key);
-    $('#typing')?.remove();
-    feed.insertAdjacentHTML('beforeend', stepHTML(s, runSource[s.runId]));
-    showTyping(true);
-  }
-  feed.scrollTop = feed.scrollHeight;
-}
+/* ---------- Assistant Yalla (chat) ---------- */
 function openChat(on) {
   $('#chatbox').hidden = !on;
   $('#fab').hidden = false;
   if (on) { $('#fabDot').hidden = true; $('#feed').scrollTop = 1e9; setTimeout(() => $('#askIn').focus(), 50); }
 }
-function showTyping(on) {
-  $('#typing')?.remove();
-  if (on) $('#feed').insertAdjacentHTML('beforeend', `<div class="bub ai typing" id="typing"><span class="dots"><i></i><i></i><i></i></span></div>`);
-}
 async function ask(text) {
   if (!text) return;
   openChat(true);
-  pendingRuns.add(text);
-  $('#feed').insertAdjacentHTML('beforeend', `<div class="bub me">${esc(text)}</div>`);
-  $('#feed').scrollTop = 1e9;
   $('#askBtn').disabled = true;
-  try {
-    const r = await API.chat(text, { source: 'web' });
-    // si le flux SSE n'a pas tout affiché (ex. proxy), on complète avec la réponse
-    r.steps.forEach(s => onAgentEvent({ step: { ...s, runId: r.runId } }));
-    onAgentEvent({ step: { runId: r.runId, phase: 'done', summary: r.summary, ms: r.ms, provider: r.provider } });
-    if (r.fallback) toast('LLM indisponible, moteur local utilisé : ' + r.fallback, 5000);
-  } catch (e) { showTyping(false); toast('⚠️ ' + e.message, 4000); }
+  await Yalla.send(text);
   $('#askBtn').disabled = false;
 }
-async function loadHistory() {
-  $('#feed').innerHTML = `<div class="bub ai">Bonjour ${esc(S.user.first)} ! Je peux vous aider pour les matchs, les transports, les excursions, l'hébergement ou une urgence. Je peux aussi réserver, annuler et planifier pour vous.</div>`;
-}
-function renderChips() {
-  const ex = ['Réserve 2 billets pour Maroc vs Portugal', 'Réserve une navette pour le stade', 'Ajoute la randonnée Toubkal à mon itinéraire', 'Comment aller à Madrid en train ?', "J'ai perdu mon passeport à Marrakech"];
-  $('#chips').innerHTML = ex.map(x => `<button>${esc(x)}</button>`).join('');
-  $$('#chips button').forEach(b => b.onclick = () => ask(b.textContent));
+function initYalla() {
+  Yalla.init({ feed: $('#feed'), scroller: $('#feed'), source: 'web', getState: () => S, onBook: bookModal, onDetail: detail,
+    afterReply: () => { if ($('#chatbox').hidden) $('#fabDot').hidden = false; } });
 }
 
 /* ---------- Recherche ---------- */
@@ -149,7 +101,7 @@ async function doSearch(q) {
   if (!q.trim()) { dd.hidden = true; return; }
   const res = await API.search(q);
   dd.innerHTML = res.map((r, i) => `<button class="sr" data-ref="${r.id}"><span class="tile-ic ${TINT[KIND_ICON[r.kind]] || 't-teal'}">${icon(KIND_ICON[r.kind], 16)}</span><div><b>${esc(r.title)}</b><span>${esc(r.sub)}</span></div></button>`).join('') +
-    `<button class="sr sr-ask" data-ask="1">${icon('bot', 16)} Demander à l'orchestrateur : « ${esc(q)} »</button>`;
+    `<button class="sr sr-ask" data-ask="1">${icon('bot', 16)} Demander à Yalla : « ${esc(q)} »</button>`;
   dd.hidden = false; sIdx = -1;
   $$('#searchDD .sr').forEach(b => b.onclick = () => { dd.hidden = true; if (b.dataset.ask) { ask(q); $('#q').value = ''; } else detail(b.dataset.ref); });
 }
@@ -239,11 +191,6 @@ const VIEWS = {
   map: () => `<div class="vhead"><div><h2>Carte Interactive 3D</h2><p class="sub">Cliquez un point pour réserver ou l'ajouter à l'itinéraire.</p></div><button class="mini" id="vLoc">${icon('locate', 13)} Ma position</button></div>
     <div class="layers">${Object.entries(LAYER_STYLE).map(([k, v]) => `<label><input type="checkbox" data-layer="${k}" checked><span style="width:9px;height:9px;border-radius:50%;background:${v[0]};display:inline-block"></span>${v[1]}</label>`).join('')}</div>
     <div class="card big-map"><div id="map2" style="position:absolute;inset:0"></div></div>`,
-  agents: () => `<h2>Supervision Multi-Agents</h2><p class="sub">Moteur : <b>${esc(S.provider.label)}</b> (${esc(S.provider.model)}) — statistiques réelles des appels.</p>
-    <div class="grid3">${S.agents.map(a => `<div class="card item agent-card"><span class="tile-ic ${TINT[a.icon]}">${icon(a.icon, 18)}</span><div><b>${a.name}</b><p>${a.role}</p><span class="badge"><span class="dot" style="width:6px;height:6px;margin-right:5px"></span>${a.status}</span>
-      <div class="kpis2"><div><b>${a.calls}</b><span>appels</span></div><div><b>${a.actions}</b><span>actions</span></div><div><b>${a.avgMs}</b><span>ms moy.</span></div></div><p style="font-size:10.5px;margin-top:4px">${a.last ? 'Dernière activité : ' + fmtTime(a.last) : 'Aucune activité'}</p>
-      <button class="mini" style="margin-top:8px" data-test="${a.id}">Tester l'agent</button></div></div>`).join('')}</div>
-    <h2 style="margin-top:8px">Journal des agents</h2><div class="card" style="overflow:auto"><table class="tbl"><thead><tr><th>Heure</th><th>Agent</th><th>Message</th></tr></thead><tbody id="logBody"><tr><td colspan="3">Chargement…</td></tr></tbody></table></div>`,
   itineraries: () => `<div class="vhead"><div><h2>Itinéraires &amp; Terroir</h2><p class="sub">${S.itinerary.length} étape(s) — réorganisez, supprimez ou ajoutez.</p></div>
       <div class="btns"><a class="mini" href="/api/itinerary.ics" download>${icon('calendar', 13)} ${T('export')}</a><button class="mini solid" id="optimize">${icon('bot', 13)} Optimiser avec l'IA</button></div></div>
     <div class="card tl">${S.itinerary.map((s, i) => `<div class="st"><time>${esc(s.when)}</time><div class="grow"><b>${esc(s.title)}</b><p class="muted">${esc(s.sub)}</p></div><div class="ops">
@@ -255,7 +202,7 @@ const VIEWS = {
   eco: () => `<h2>Écotourisme &amp; Coopératives</h2><p class="sub">Échappées régionales recommandées (hors-stades) — score éco actuel : <b>${S.stats.ecoScore}/100</b>.</p>
     <div class="grid2">${[...S.catalog.places, ...S.catalog.stays].map(p => `<div class="card photo"><img src="assets/img/${p.img}" alt=""><div><b>${esc(p.name)}</b><p class="muted">${esc(p.type)} • ${esc(p.city)} • <span class="star">★</span> ${p.rating} • ${p.price} €${p.eco ? ' • 🌿 éco' : ''}</p>
       <div class="btns" style="justify-content:flex-start;margin-top:8px"><button class="mini solid" data-book="${p.id}">${T('book')}</button><button class="mini" data-add="${p.id}">+ ${T('add_itin')}</button><button class="mini" data-detail="${p.id}">Détails</button></div></div></div>`).join('')}</div>`,
-  urgence: () => `<h2>Urgence &amp; Assistance 24/7</h2><p class="sub">Appel direct, ou alerte SOS transmise à l'Agent Urgence avec votre position.</p>
+  urgence: () => `<h2>Urgence &amp; Assistance 24/7</h2><p class="sub">Appel direct, ou alerte SOS transmise à notre équipe d’assistance avec votre position.</p>
     <div class="grid3">${S.catalog.emergency.map(n => `<a class="card item" href="tel:${n.number}" style="color:inherit;text-decoration:none"><span class="tile-ic t-red">${icon('phone', 18)}</span><div><b>${n.label}</b><div class="sos">${n.number}</div></div></a>`).join('')}</div>
     <div class="card" style="padding:16px"><h2 style="font-size:15px">Envoyer une alerte SOS</h2>
       <div class="row2"><div class="fld"><label>Catégorie</label><select id="sosCat"><option value="perte">Perte d'objet / papiers</option><option value="vol">Vol</option><option value="sante">Santé</option><option value="accident">Accident</option><option value="assistance">Autre assistance</option></select></div>
@@ -285,18 +232,12 @@ async function renderView() {
   pane.querySelectorAll('[data-del]').forEach(b => b.onclick = () => guard(() => API.delStep(b.dataset.del), 'Étape supprimée'));
   pane.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => guard(() => API.moveStep(b.dataset.id, b.dataset.mv)));
   pane.querySelectorAll('[data-close]').forEach(b => b.onclick = () => guard(() => API.closeIncident(b.dataset.close), 'Dossier clos'));
-  pane.querySelectorAll('[data-test]').forEach(b => b.onclick = () => ask({ matchs: 'Quels matchs à Casablanca ?', mobilite: 'Comment aller de Casablanca à Marrakech ?', tourisme: "Quelles excursions près d'Imlil ?", hebergement: 'Où dormir à Imlil ?', urgence: 'Numéros d’urgence ?', orchestrateur: 'Planifie mon week-end match + Atlas' }[b.dataset.test]));
   if (view === 'map') {
     bigMap = buildMap($('#map2'));
     const groups = addCatalogLayers(bigMap, S.catalog);
     Object.values(groups).forEach(g => g.addTo(bigMap));
     pane.querySelectorAll('[data-layer]').forEach(c => c.onchange = () => c.checked ? groups[c.dataset.layer].addTo(bigMap) : groups[c.dataset.layer].remove());
     $('#vLoc').onclick = () => locate(bigMap);
-  }
-  if (view === 'agents') {
-    const logs = await API.logs();
-    const tb = $('#logBody'); if (!tb) return;
-    tb.innerHTML = logs.map(l => `<tr><td style="white-space:nowrap">${fmtTime(l.at)}</td><td style="white-space:nowrap">${esc(l.agent || '')}</td><td>${esc(l.message)}</td></tr>`).join('') || '<tr><td colspan="3">Aucune activité — posez une question à l’orchestrateur.</td></tr>';
   }
   if (view === 'itineraries') {
     $('#addBtn').onclick = () => guard(() => API.addStep({ refId: $('#addSel').value }), 'Étape ajoutée ✓');
@@ -324,12 +265,13 @@ async function locate(m) {
   map = buildMap($('#map'));
   try { await refresh(); } catch { $('#feed').innerHTML = '<div class="bub ai">⚠️ Serveur injoignable. Lancez « node server.js » puis rechargez.</div>'; return; }
   addCatalogLayers(map, S.catalog).match.addTo(map);
-  loadHistory(); renderChips();
+  initYalla();
 
   // Temps réel
   let rTimer;
   API.live(e => {
-    if (e.scope === 'agent') return onAgentEvent(e);
+    if (e.scope === 'agent') return;
+    if (e.scope === 'chat') return Yalla.onEvent(e);
     if (e.scope === 'notifications' && e.notification) toast('🔔 ' + e.notification.text, 3500);
     clearTimeout(rTimer); rTimer = setTimeout(refresh, 150);
   });
@@ -342,7 +284,6 @@ async function locate(m) {
     if (e.key === 'Enter') { e.preventDefault(); if (sIdx >= 0 && items[sIdx]) items[sIdx].click(); else if (e.target.value.trim()) { ask(e.target.value.trim()); e.target.value = ''; $('#searchDD').hidden = true; } }
     if (e.key === 'Escape') $('#searchDD').hidden = true;
   };
-  $('#syncBtn').onclick = () => show('agents');
   $('#lang').onclick = e => { e.stopPropagation(); closeDD('#langDD'); $('#langDD').hidden = !$('#langDD').hidden; };
   $$('#langDD [data-lang]').forEach(b => b.onclick = () => { I18N.set(b.dataset.lang); API.saveUser({ lang: b.dataset.lang }); $('#langDD').hidden = true; renderHeader(); renderNotifs(); if (view !== 'dashboard') renderView(); toast('Langue : ' + b.textContent.trim()); });
   $('#bell').onclick = e => { e.stopPropagation(); closeDD('#notifDD'); $('#notifDD').hidden = !$('#notifDD').hidden; };

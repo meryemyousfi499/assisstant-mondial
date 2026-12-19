@@ -9,8 +9,8 @@ async function call(method, url, body) {
 }
 const API = {
   state: () => call('GET', '/api/state'),
-  agents: () => call('GET', '/api/agents'),
-  logs: () => call('GET', '/api/logs'),
+  feedback: data => call('POST', '/api/feedback', data),
+  advisor: data => call('POST', '/api/advisor', data),
   search: q => call('GET', '/api/search?q=' + encodeURIComponent(q)),
   weather: city => call('GET', '/api/weather' + (city ? '?city=' + encodeURIComponent(city) : '')),
   chat: (message, extra = {}) => call('POST', '/api/chat', { message, sessionId: SESSION, lang: I18N.lang, ...extra }),

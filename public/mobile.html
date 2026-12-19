@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="assets/css/theme.css">
 <link rel="stylesheet" href="assets/css/mobile.css">
+<link rel="stylesheet" href="assets/css/yalla.css">
 </head>
 <body>
 <div class="device" id="device">
@@ -35,20 +36,20 @@
     <!-- ASSISTANT IA -->
     <section class="page" data-page="assistant">
       <div class="scroll" id="aScroll">
-        <h2 class="atitle">Mundial 2030 Assistant IA</h2>
-        <p class="asub">Orchestrateur IA • <span id="nActive">5</span> <span data-i18n="active">agents actifs</span> • <em id="engineM"></em></p>
+        <h2 class="atitle">Yalla</h2>
+        <p class="asub">Votre assistant de voyage • Maroc • Espagne • Portugal</p>
         <div class="minimap"><div id="mmap"></div><span class="routelbl" id="routeLbl">Casablanca → Marrakech → Imlil (Haut Atlas)</span></div>
         <div class="mcard ticketc" id="ticketCard"></div>
         <div class="mcard row" id="stayCard"></div>
         <div class="mcard row" id="actCard"></div>
-        <div class="mcard orchc"><b>Orchestrateur</b><p id="orchMsg">Vos agents sont prêts. Demandez-moi de réserver un match, un trajet ou une excursion.</p>
+        <div class="mcard orchc"><b>Yalla</b><p id="orchMsg">Demandez-moi un trajet, une navette, une excursion ou de l’aide pour vos billets FIFA.</p>
           <div class="acts"><button class="btn-ghost" data-tab="itin" data-i18n="see_itin">Voir l'itinéraire complet</button><button class="btn-ghost" id="bookShuttle" data-i18n="book_sh">Réserver navettes</button></div></div>
         <div id="thread"></div>
-        <div class="mchips" id="mchips"></div>
       </div>
       <div class="composer">
         <div class="wave" id="wave"><span class="bars" id="barsL"></span><button class="vbtn" id="voice" title="Dicter"><span data-ic="ball" data-size="18"></span></button><span class="bars" id="barsR"></span><button class="micI" id="mic" title="Dicter"><span data-ic="mic" data-size="16"></span></button></div>
         <form id="mAsk"><input id="mIn" data-i18n-ph="ask_m" placeholder="Posez une question à l'assistant..." autocomplete="off"><button id="mSend"><span data-ic="send" data-size="15"></span></button></form>
+        <p class="ydisc">ⓘ Yalla est une IA : elle peut se tromper. Vérifiez les informations importantes.</p>
       </div>
     </section>
 
@@ -81,6 +82,7 @@
 <script src="assets/js/api.js"></script>
 <script src="assets/js/countries.js"></script>
 <script src="assets/js/mapkit.js"></script>
+<script src="assets/js/yalla.js"></script>
 <script src="assets/js/mobile.js"></script>
 </body>
 </html>

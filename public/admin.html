@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Console d'administration — Yalla</title>
+<style>
+:root{--bg:#f6f2e9;--card:#fff;--ink:#1d2b2a;--muted:#6b6a63;--line:#e4dfd2;--teal:#0f7c78;--red:#b3392f;--green:#21704c}
+@media (prefers-color-scheme:dark){:root{--bg:#10191a;--card:#172324;--ink:#e8efee;--muted:#9bb0ae;--line:#263a3a;--teal:#3fc1bb;--red:#ff8a80;--green:#6fd3a3}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:16px 24px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:18px;margin:0}h2{font-size:15px;margin:22px 0 8px}main{padding:8px 24px 40px;max-width:1200px;margin:auto}
+.badge{font-size:11px;border:1px solid var(--line);border-radius:20px;padding:2px 9px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi b{font-size:24px;display:block}.kpi span{color:var(--muted);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600}
+.wrap{overflow:auto}button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:4px 10px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.up{color:var(--green)}.down{color:var(--red)}.err{padding:30px;text-align:center;color:var(--red)}
+</style>
+</head>
+<body>
+<header><h1>Yalla — Console d'administration <span class="badge">équipe uniquement</span></h1><span class="badge" id="engine">…</span></header>
+<main id="app"><p>Chargement…</p></main>
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = iso => iso ? new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+const keyGet = () => { try { return sessionStorage.getItem('adminKey') || ''; } catch { return ''; } };
+async function call(method, url) {
+  let r = await fetch(url, { method, headers: { 'x-admin-key': keyGet() } });
+  if (r.status === 403) {
+    const k = prompt('Clé d’administration (ADMIN_KEY) :');
+    if (k) { try { sessionStorage.setItem('adminKey', k); } catch {} r = await fetch(url, { method, headers: { 'x-admin-key': k } }); }
+  }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Erreur ' + r.status);
+  return j;
+}
+async function load() {
+  const app = document.getElementById('app');
+  try {
+    const d = await call('GET', '/api/admin/overview');
+    document.getElementById('engine').textContent = 'Moteur : ' + d.provider.label;
+    const b = d.business, fb = d.feedback;
+    app.innerHTML = `
+    <h2>Activité commerciale — modèle ${esc(b.model)} (${Math.round(b.rate * 100)} %)</h2>
+    <div class="grid">
+      <div class="card kpi"><b>${b.bookings}</b><span>réservations</span></div>
+      <div class="card kpi"><b>${b.revenue.toLocaleString('fr-FR')} €</b><span>volume réservé</span></div>
+      <div class="card kpi"><b>${b.commission.toLocaleString('fr-FR')} €</b><span>commissions générées</span></div>
+      <div class="card kpi"><b><span class="up">${fb.up}</span> / <span class="down">${fb.down}</span></b><span>avis 👍 / 👎</span></div>
+      <div class="card kpi"><b>${d.incidents}</b><span>dossiers d’assistance</span></div>
+    </div>
+    <h2>Demandes « parler à un conseiller » (${d.advisor.filter(a => a.status === 'ouvert').length} ouvertes)</h2>
+    <div class="card wrap"><table><thead><tr><th>Date</th><th>Voyageur</th><th>Contact</th><th>Message</th><th>Statut</th><th></th></tr></thead><tbody>
+    ${d.advisor.map(a => `<tr><td>${fmt(a.at)}</td><td>${esc(a.name)}</td><td>${esc(a.contact || '—')}</td><td>${esc(a.message)}</td><td>${esc(a.status)}</td><td>${a.status === 'ouvert' ? `<button data-close="${a.id}">Marquer traité</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6">Aucune demande.</td></tr>'}
+    </tbody></table></div>
+    <h2>Avis récents sur les réponses</h2>
+    <div class="card wrap"><table><thead><tr><th>Date</th><th>Avis</th><th>Question</th><th>Réponse de Yalla</th></tr></thead><tbody>
+    ${fb.recent.map(f => `<tr><td>${fmt(f.at)}</td><td class="${f.rating}">${f.rating === 'up' ? '👍' : '👎'}</td><td>${esc(f.question)}</td><td>${esc(f.reply)}</td></tr>`).join('') || '<tr><td colspan="4">Aucun avis.</td></tr>'}
+    </tbody></table></div>
+    <h2>Supervision technique des modules internes</h2>
+    <div class="grid">${d.agents.map(a => `<div class="card"><b>${esc(a.name)}</b><div class="badge" style="margin:6px 0">${esc(a.status)}</div><div>${a.calls} appels • ${a.actions} actions • ${a.avgMs} ms moy.</div><div style="color:var(--muted);font-size:12px">${esc(a.role)}</div></div>`).join('')}</div>
+    <h2>Journal</h2>
+    <div class="card wrap"><table><thead><tr><th>Heure</th><th>Module</th><th>Message</th></tr></thead><tbody>
+    ${d.logs.map(l => `<tr><td style="white-space:nowrap">${fmt(l.at)}</td><td style="white-space:nowrap">${esc(l.agent || '')}</td><td>${esc(l.message)}</td></tr>`).join('') || '<tr><td colspan="3">Aucune activité.</td></tr>'}
+    </tbody></table></div>`;
+    app.querySelectorAll('[data-close]').forEach(btn => btn.onclick = async () => { await call('POST', `/api/admin/advisor/${btn.dataset.close}/close`); load(); });
+  } catch (e) { app.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+load(); setInterval(load, 15000);
+</script>
+</body>
+</html>

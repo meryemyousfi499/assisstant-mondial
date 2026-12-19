@@ -2,6 +2,7 @@
 const store = require('./db');
 const payments = require('./payments');
 const { catalog, uid, now, emit, notify } = store;
+const COMMISSION_RATE = Math.min(0.3, Math.max(0, parseFloat(process.env.COMMISSION_RATE ?? '0.08')));
 
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const KIND = { match: 'matches', transport: 'transports', place: 'places', stay: 'stays', fanzone: 'fanzones' };
@@ -62,6 +63,8 @@ function createBooking({ refId, persons = 1, date, nights = 1, by = 'Voyageur', 
     time: item.time || item.depart || null, persons, nights,
     total, status: 'confirmée', createdAt: now(), by
   };
+  // Modèle économique « commissions » : la commission est prélevée sur le partenaire, pas sur le voyageur
+  b.commission = Math.round(total * COMMISSION_RATE * 100) / 100;
   if (pay) b.payment = { id: pay.id, status: pay.status, brand: pay.brand, last4: pay.last4 };
   b.qr = `MUNDIAL2030|${b.id}|${refId}|${b.date}|${persons}P`;
   if (kind === 'transport') b.seat = `Voiture ${1 + Math.floor(Math.random() * 8)} • Place ${10 + Math.floor(Math.random() * 60)}`;

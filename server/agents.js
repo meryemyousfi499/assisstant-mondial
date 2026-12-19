@@ -119,7 +119,7 @@ function catalogBrief() {
   ].join('\n');
 }
 async function llmPlan(text, history) {
-  const system = `Tu es l'Orchestrateur d'un assistant touristique multi-agents pour la Coupe du Monde 2030 (Maroc, Espagne, Portugal).
+  const system = `Tu es le moteur de planification de Yalla, l'assistant de voyage de la Coupe du Monde 2030 (Maroc, Espagne, Portugal). Si tu réponds toi-même ("reply"), parle en tant que Yalla, sans jamais évoquer d'agents ni de système interne.
 Agents disponibles : matchs, mobilite, tourisme, hebergement, urgence.
 Catalogue (utilise UNIQUEMENT ces identifiants) :
 ${catalogBrief()}
@@ -201,11 +201,49 @@ function localMessage(id, data, acts) {
 }
 function localSummary(plan, results) {
   const ok = results.filter(r => r.ok);
-  if (ok.some(r => r.type === 'sos')) return "J'ai alerté l'Agent Urgence : votre dossier est ouvert et un conseiller vous rappelle. Suivez les consignes ci-dessus.";
-  if (ok.length) return `Vos agents ont exécuté ${ok.length} action(s) : ${ok.map(r => r.type === 'book' ? 'réservation' : r.type === 'fifa' ? 'redirection vers la billetterie FIFA' : r.type === 'cancel' ? 'annulation' : 'ajout à l’itinéraire').join(', ')}. Tout est synchronisé sur le web et le mobile.`;
+  if (ok.some(r => r.type === 'sos')) return "J'ai ouvert votre dossier d’assistance : un conseiller vous rappelle. Suivez les consignes ci-dessus.";
+  if (ok.length) return `J’ai effectué ${ok.length} action(s) : ${ok.map(r => r.type === 'book' ? 'réservation' : r.type === 'fifa' ? 'redirection vers la billetterie FIFA' : r.type === 'cancel' ? 'annulation' : 'ajout à l’itinéraire').join(', ')}. Tout est synchronisé sur le web et le mobile.`;
   if (results.length) return 'Je n’ai pas pu exécuter votre demande — voir le détail ci-dessus.';
-  return `Vos agents ont coordonné votre trajet${plan.params.city ? ' vers ' + plan.params.city : ''}. Demandez-moi de réserver, d’ajouter une étape ou d’annuler.`;
+  return `J’ai préparé votre trajet${plan.params.city ? ' vers ' + plan.params.city : ''}. Demandez-moi de réserver, d’ajouter une étape ou d’annuler.`;
 }
+
+/* ================= Réponse unique (une seule voix : Yalla) ================= */
+const PERSONA = n => `Tu es Yalla, l'assistant de voyage de la Coupe du Monde 2030 (Maroc, Espagne, Portugal) et du tourisme local. Personnalité : chaleureux, concret, rassurant, tutoiement interdit (vouvoiement). Réponds en ${LANGS[n] || 'français'}, sans markdown, d'une seule voix. Ne mentionne JAMAIS d'agents, d'orchestrateur, de moteur ou de système interne.`;
+const cardOf = (kind, it) => ({
+  type: 'item', kind, refId: it.id,
+  title: kind === 'match' ? it.teams : it.name,
+  sub: kind === 'match' ? `${it.stadium} • ${it.day} ${it.date} ${it.time}` : kind === 'transport' ? `${it.from} → ${it.to} • ${it.depart} • ${it.duration}` : `${it.type || ''} • ${it.city}${it.rating ? ' • ★ ' + it.rating : ''}`,
+  price: it.price || 0, perNight: kind === 'stay' && !it.activity, img: it.img || null,
+  bookable: kind !== 'match' && kind !== 'fanzone',
+  fifaUrl: kind === 'match' ? catalog.fifaTickets.url : undefined
+});
+function buildCards(plan, results, datas) {
+  const cards = [];
+  for (const r of results) {
+    if (!r.ok) continue;
+    if (r.type === 'book') cards.push({ type: 'booking', booking: r.booking });
+    else if (r.type === 'cancel') cards.push({ type: 'cancelled', booking: r.booking });
+    else if (r.type === 'fifa') cards.push({ type: 'fifa', title: r.match?.teams || 'Billets de match', sub: r.match ? `${r.match.stadium} • ${r.match.day} ${r.match.date} ${r.match.time}` : '', url: r.url, label: catalog.fifaTickets.label });
+    else if (r.type === 'itinerary_add') cards.push({ type: 'itinerary', step: r.step });
+    else if (r.type === 'sos') cards.push({ type: 'sos', incident: r.incident, numbers: catalog.emergency });
+  }
+  const acted = new Set(results.filter(r => r.ok).map(r => r.agent));
+  for (const id of plan.agents) {
+    if (acted.has(id)) continue;
+    const d = datas[id] || {};
+    if (id === 'matchs') (d.matchs || []).slice(0, 2).forEach(m => cards.push(cardOf('match', m)));
+    if (id === 'mobilite') (d.transports || []).slice(0, 3).forEach(t => cards.push(cardOf('transport', t)));
+    if (id === 'tourisme') (d.excursions || []).slice(0, 2).forEach(x => cards.push(cardOf('place', x)));
+    if (id === 'hebergement') (d.hebergements || []).slice(0, 3).forEach(x => cards.push(cardOf('stay', x)));
+  }
+  const seen = new Set();
+  return cards.filter(c => { const k = c.type + (c.refId || c.booking?.id || c.step?.id || c.incident?.id || c.url); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 4);
+}
+const SUGG = {
+  fr: { matchs: ['Comment aller au stade ?', 'Où regarder le match ?'], mobilite: ['Réserve une navette pour le stade', 'Où dormir à destination ?'], tourisme: ['Où dormir près de là ?', 'Ajoute-la à mon itinéraire'], hebergement: ['Quelles excursions à proximité ?', 'Comment y aller ?'], urgence: ['Numéros d’urgence', 'Pharmacie de garde'], def: ['Quels matchs à Casablanca ?', 'Que faire à Marrakech ?', 'Mon itinéraire'] },
+  en: { matchs: ['How do I get to the stadium?', 'Where can I watch the match?'], mobilite: ['Book a shuttle to the stadium', 'Where can I stay there?'], tourisme: ['Where can I stay nearby?', 'Add it to my itinerary'], hebergement: ['What excursions are nearby?', 'How do I get there?'], urgence: ['Emergency numbers', 'Pharmacy on duty'], def: ['Which matches are in Casablanca?', 'What to do in Marrakech?', 'My itinerary'] }
+};
+const suggestionsFor = (plan, lang) => { const d = SUGG[lang === 'fr' ? 'fr' : 'en']; return (d[plan.agents[0]] || d.def).slice(0, 3); };
 
 /* ================= Boucle principale ================= */
 function track(id, ms, action) {
@@ -217,85 +255,78 @@ function log(agentId, message, sessionId) {
   store.db.logs.unshift(e); store.db.logs = store.db.logs.slice(0, 200);
   return e;
 }
+// Événements internes (supervision admin) et événements de conversation (synchronisation web ↔ mobile)
 function stream(sessionId, step) { bus.emit('change', { scope: 'agent', sessionId, step }); }
+function chatEvent(e) { bus.emit('change', { scope: 'chat', ...e }); }
 
 async function orchestrate({ message, sessionId = 'web', lang = 'fr', location = null, source = 'web' }) {
   const text = String(message).slice(0, 600);
   const t0 = Date.now();
   const p = llm.provider();
   const history = (store.db.chats[sessionId] ||= []);
-  const runId = uid('R');
-  stream(sessionId, { runId, phase: 'start', text, source });
+  const runId = uid('R'), messageId = uid('MSG');
+  chatEvent({ type: 'user', sessionId, runId, source, text });
 
-  // 1. Plan
+  // 1. Plan (interne)
   let plan;
   try { plan = p.id === 'local' ? localPlan(text) : await llmPlan(text, history); }
   catch (e) { plan = localPlan(text); plan.fallback = e.message.slice(0, 120); }
-  const orchStep = { runId, agentId: 'orchestrateur', agent: 'Agent Orchestrateur', icon: 'bot',
-    message: `Scénario : « ${text} » → délégation à ${plan.agents.length} agent(s) : ${plan.agents.map(a => AGENTS.find(x => x.id === a).name.replace('Agent ', '')).join(', ')}${plan.actions.length ? ` • ${plan.actions.length} action(s) planifiée(s)` : ''}.` };
-  log('orchestrateur', orchStep.message, sessionId);
+  const route = `Scénario : « ${text} » → ${plan.agents.length ? plan.agents.map(a => AGENTS.find(x => x.id === a).name.replace('Agent ', '')).join(', ') : 'réponse directe'}${plan.actions.length ? ` • ${plan.actions.length} action(s)` : ''}.`;
+  log('orchestrateur', route, sessionId);
   track('orchestrateur', Date.now() - t0);
+  const finish = (out) => {
+    history.push({ role: 'user', content: text }, { role: 'assistant', content: out.reply });
+    store.db.chats[sessionId] = history.slice(-12);
+    const full = { runId, messageId, provider: p.label, fallback: plan.fallback, ms: Date.now() - t0, ...out };
+    chatEvent({ type: 'reply', sessionId, runId, source, question: text, ...full });
+    store.save();
+    return full;
+  };
 
-  // Aucun agent concerné (salutation, remerciement, hors-sujet) → l'orchestrateur répond seul
+  // Aucun domaine concerné (salutation, remerciement, hors-sujet) : Yalla répond directement
   if (!plan.agents.length && !plan.actions.length) {
     let reply = (plan.reply || '').trim();
     if (!reply && p.id !== 'local') {
-      try { reply = (await llm.complete({ system: `Tu es l'Orchestrateur IA d'un assistant touristique Mundial 2030 (matchs, transports, excursions terroir, hébergements, urgences). Réponds en ${LANGS[lang] || 'français'}, en 1 à 2 phrases, chaleureux, sans markdown, et propose ton aide.`, messages: [...history.slice(-4), { role: 'user', content: text }], maxTokens: 140 })).trim(); } catch {}
+      try { reply = (await llm.complete({ system: `${PERSONA(lang)} Réponds en 1 à 2 phrases et propose ton aide (matchs et billets FIFA, transports, excursions terroir, hébergement, urgences).`, messages: [...history.slice(-4), { role: 'user', content: text }], maxTokens: 140 })).trim(); } catch {}
     }
     if (!reply && /merci|thanks|shukran|gracias|obrigad/i.test(text)) reply = `Avec plaisir ${store.db.user.first} ! Je reste disponible pour vos matchs, transports, excursions, hébergements ou urgences.`;
-    if (!reply) reply = `Bonjour ${store.db.user.first} ! Je suis l'orchestrateur Mundial 2030. Je peux vous aider pour les matchs et billets, les transports et navettes, les excursions terroir, l'hébergement ou une urgence. Que souhaitez-vous faire ?`;
-    const step = { runId, agentId: 'orchestrateur', agent: 'Agent Orchestrateur', icon: 'bot', message: reply, ms: Date.now() - t0, actions: [] };
-    stream(sessionId, step); log('orchestrateur', reply, sessionId);
-    history.push({ role: 'user', content: text }, { role: 'assistant', content: reply });
-    store.db.chats[sessionId] = history.slice(-12);
-    stream(sessionId, { runId, phase: 'done', summary: '', ms: step.ms, provider: p.label });
-    store.save();
-    return { runId, scenario: text, provider: p.label, mode: plan.mode, fallback: plan.fallback, agentsUsed: 1, route: orchStep.message, steps: [step], results: [], summary: '', ms: step.ms, actions: [] };
+    if (!reply) reply = `Bonjour ${store.db.user.first} ! Je suis Yalla, votre assistant pour la Coupe du Monde 2030. Je peux vous aider pour les matchs et la billetterie officielle, les transports et navettes, les excursions terroir, l'hébergement ou une urgence. Que souhaitez-vous faire ?`;
+    log('orchestrateur', reply, sessionId);
+    return finish({ reply, cards: [], suggestions: suggestionsFor(plan, lang), results: [] });
   }
 
-  // 2. Exécution
+  // 2. Exécution des actions (interne)
   const results = runActions(plan, { text, location });
   results.filter(r => r.type === 'itinerary_add' && !plan.agents.includes(KIND_AGENT[tools.findItem(r.step.refId)?.kind])).forEach(r => { const a = KIND_AGENT[tools.findItem(r.step.refId)?.kind]; if (a) plan.agents.push(a); });
   results.forEach(r => { if (r.type === 'itinerary_add') r.agent = KIND_AGENT[tools.findItem(r.step.refId)?.kind] || 'orchestrateur'; });
 
-  // 3. Réponses des agents (en parallèle)
-  const steps = await Promise.all(plan.agents.map(async id => {
-    const a0 = Date.now(), a = AGENTS.find(x => x.id === id);
-    const data = agentData(id, plan), acts = results.filter(r => r.agent === id);
-    let msg;
-    if (p.id !== 'local') {
-      try {
-        msg = await llm.complete({
-          system: `Tu es ${a.name} (${a.role}) dans un assistant touristique multi-agents Mundial 2030. Réponds en ${LANGS[lang] || 'français'}, en 2 à 3 phrases maximum, concrètes, sans markdown. Base-toi UNIQUEMENT sur les DONNÉES et ACTIONS fournies ; si une action a été exécutée, confirme-la avec sa référence et son prix. N'invente rien. Les billets de match sont vendus uniquement par la FIFA : donne le lien de la billetterie officielle fourni et ne prétends jamais les vendre.`,
-          messages: [{ role: 'user', content: `Demande du voyageur : ${text}\nDONNÉES : ${JSON.stringify(data)}\nACTIONS EXÉCUTÉES : ${JSON.stringify(acts.map(r => r.ok ? { type: r.type, ...(r.booking ? { ref: r.booking.id, titre: r.booking.title, total: r.booking.total, personnes: r.booking.persons, siege: r.booking.seat, paiement: r.booking.payment ? `${r.booking.payment.brand} ${r.booking.payment.last4} (mode test)` : undefined } : {}), ...(r.url ? { lien_billetterie_FIFA: r.url } : {}), ...(r.incident ? { dossier: r.incident.id, consigne: r.incident.advice } : {}), ...(r.step ? { etape: r.step.title } : {}) } : { type: r.type, erreur: r.error }))}` }],
-          maxTokens: 260
-        });
-      } catch (e) { msg = localMessage(id, data, acts); }
-    } else msg = localMessage(id, data, acts);
-    const step = { runId, agentId: id, agent: a.name, icon: a.icon, message: msg.trim(), ms: Date.now() - a0, actions: acts };
-    track(id, Date.now() - a0, acts.length); log(id, step.message, sessionId); stream(sessionId, step);
-    return step;
-  }));
+  // 3. Données par domaine + brouillon local (journal de supervision)
+  const datas = {}, drafts = [];
+  for (const id of plan.agents) {
+    const a0 = Date.now(), data = datas[id] = agentData(id, plan), acts = results.filter(r => r.agent === id);
+    const msg = localMessage(id, data, acts).trim();
+    drafts.push(msg);
+    track(id, Date.now() - a0, acts.length); log(id, msg, sessionId); stream(sessionId, { runId, agentId: id, agent: AGENTS.find(x => x.id === id).name, message: msg });
+  }
 
-  // 4. Synthèse : uniquement si plusieurs agents ont répondu (sinon la réponse de l'agent suffit)
-  let summary = '';
-  if (steps.length < 2) { /* réponse unique : pas de synthèse */ }
-  else if (p.id !== 'local') {
+  // 4. Une seule réponse rédigée par Yalla
+  let reply = '';
+  if (p.id !== 'local') {
     try {
-      summary = (await llm.complete({ system: `Tu es l'Orchestrateur IA. Résume en ${LANGS[lang] || 'français'} en 1 à 2 phrases ce que les agents ont fait pour le voyageur et la prochaine étape conseillée. Sans markdown.`,
-        messages: [{ role: 'user', content: `Demande : ${text}\nRéponses des agents : ${steps.map(s => s.agent + ': ' + s.message).join('\n')}` }], maxTokens: 160 })).trim();
-    } catch { summary = localSummary(plan, results); }
-  } else summary = localSummary(plan, results);
-
-  history.push({ role: 'user', content: text }, { role: 'assistant', content: summary || steps.map(x => x.message).join(' ') });
-  store.db.chats[sessionId] = history.slice(-12);
-  if (summary) log('orchestrateur', 'Synthèse : ' + summary, sessionId);
-  const out = { runId, scenario: text, provider: p.label, mode: plan.mode, fallback: plan.fallback, agentsUsed: plan.agents.length + 1, route: orchStep.message,
-    steps, results, summary, ms: Date.now() - t0,
-    actions: ["Voir l'itinéraire complet", 'Réserver navettes'] };
-  stream(sessionId, { runId, phase: 'done', summary, ms: out.ms, provider: p.label });
-  store.save();
-  return out;
+      const acts = results.map(r => r.ok ? { type: r.type, ...(r.booking ? { ref: r.booking.id, titre: r.booking.title, total: r.booking.total, personnes: r.booking.persons, siege: r.booking.seat, paiement: r.booking.payment ? `${r.booking.payment.brand} ${r.booking.payment.last4} (mode test)` : undefined } : {}), ...(r.url ? { lien_billetterie_FIFA: r.url } : {}), ...(r.incident ? { dossier: r.incident.id, consigne: r.incident.advice } : {}), ...(r.step ? { etape: r.step.title } : {}) } : { type: r.type, erreur: r.error });
+      reply = (await llm.complete({
+        system: `${PERSONA(lang)} Réponds en 2 à 4 phrases maximum, concrètes. Base-toi UNIQUEMENT sur les DONNÉES et ACTIONS fournies ; si une action a été exécutée, confirme-la avec sa référence et son prix. N'invente rien. Les billets de match sont vendus uniquement par la FIFA : donne le lien de la billetterie officielle fourni et ne prétends jamais les vendre. Des cartes détaillées s'affichent sous ta réponse : n'énumère pas tout.`,
+        messages: [...history.slice(-4), { role: 'user', content: `Demande du voyageur : ${text}\nDONNÉES : ${JSON.stringify(datas)}\nACTIONS EXÉCUTÉES : ${JSON.stringify(acts)}` }],
+        maxTokens: 320
+      })).trim();
+    } catch { reply = ''; }
+  }
+  if (!reply) {
+    reply = drafts.join('\n\n');
+    if (plan.agents.length > 1) reply += '\n\n' + localSummary(plan, results);
+  }
+  log('orchestrateur', 'Réponse : ' + reply, sessionId);
+  return finish({ reply, cards: buildCards(plan, results, datas), suggestions: suggestionsFor(plan, lang), results: results.map(r => ({ type: r.type, ok: r.ok })) });
 }
 
 function agentsStatus() {
